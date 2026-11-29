@@ -21,6 +21,7 @@
       }
     },
     "error": {
+      "invalid_host": "Enter a valid IP address.",
       "cannot_connect": "Cannot read the unit serial number."
     },
     "abort": {

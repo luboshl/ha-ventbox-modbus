@@ -1,20 +1,21 @@
 """Exercise config flows, services and recovery in a real HA Core instance."""
 
 import asyncio
-from contextlib import ExitStack
 import os
-import struct
-from pathlib import Path
 import shutil
+import struct
 import tempfile
 import unittest
+from contextlib import ExitStack
+from pathlib import Path
 from unittest.mock import patch
 
+import probatio
 from homeassistant import bootstrap
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.runner import RuntimeConfig
-
 from simulator import Simulator
 
 DOMAIN = "ventbox_modbus"
@@ -81,6 +82,13 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.entry.state.value, "loaded")
 
     async def test_lifecycle(self):
+        form = await self.hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        self.assertEqual(form["type"], "form")
+        probatio.to_field_list(
+            form["data_schema"], custom_serializer=cv.custom_serializer
+        )
         await self.setup_unit()
         self.assertEqual(self.state("sensor", "te1"), "-2.3")
         self.assertEqual(self.state("sensor", "m1_mass"), "0")
