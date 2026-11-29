@@ -2,7 +2,7 @@
 
 ![CZ](docs/flags/cz.svg) Integrace Home Assistantu pro komunikaci s rekuperačními jednotkami VENTBOX přes Modbus.
 
-![GB](docs/flags/gb.svg) *A Home Assistant integration for communicating with VENTBOX ventilation units over Modbus.*
+![GB](docs/flags/gb.svg) A Home Assistant integration for communicating with VENTBOX ventilation units over Modbus.
 
 ## Jazyk a cíloví uživatelé
 
