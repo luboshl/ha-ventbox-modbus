@@ -1,37 +1,32 @@
 # Ventbox Modbus pro Home Assistant
 
-> 🚧 **Work in progress:** Integrace zatím není připravená k instalaci do Home Assistantu přes HACS ani nový Home Assistant Marketplace.
+Lokální integrace pro rekuperační jednotky VENTBOX. Ověřený model je **VENTBOX 150 Thin, firmware 2.500**, s motory s konstantním průtokem. Výrobce uvádí také modely 200 Thin, 300, 400, 800 a 800 Public. Kompatibilitu těchto modelů a jejich výbavy jsme zatím fyzicky neověřili. [Dokumentace a firmware výrobce](https://licon.cz/rekuperace/ke-stazeni).
 
-<img src="docs/flags/cz.svg" width="18" height="12" alt="CZ"> Integrace Home Assistantu pro komunikaci s rekuperačními jednotkami VENTBOX přes Modbus.
+Ventbox Modbus connects Home Assistant to a ventilation unit over local Modbus TCP. The integration includes Czech and English UI translations. An English README can be added on request.
 
-<img src="docs/flags/gb.svg" width="18" height="12" alt="GB"> A Home Assistant integration for communicating with VENTBOX ventilation units over Modbus.
+## Instalace
 
-## Jazyk a cíloví uživatelé
+Minimální podporovaná verze je **Home Assistant 2026.10.0**. Integrace vyžaduje pymodbus od verze 3.13.1, kterou obsahují oba testované obrazy HA.
 
-<img src="docs/flags/cz.svg" width="18" height="12" alt="CZ"> Integrace je určena především českým uživatelům. VENTBOX je český výrobek a dokumentace výrobce je dostupná v češtině. Pokud bude zájem, je možné připravit také anglickou lokalizaci.
+<!-- hacs:hide -->
+[Otevřít repozitář v Marketplace nebo HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
 
-<img src="docs/flags/gb.svg" width="18" height="12" alt="GB"> This integration is primarily intended for Czech users. VENTBOX is a Czech product, and the manufacturer's documentation is available in Czech. An English localization can also be created if there is interest.
+Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integraci a postupujte podle pokynů k restartu. Pro ruční instalaci z větve PR zkopírujte celý adresář `custom_components/ventbox_modbus` do stejné cesty v konfiguraci HA a restartujte HA.
+<!-- hacs:end -->
 
-## Podporované jednotky
+## Připojení jednotky
 
-Integrace je vyvíjena a testována na jednotce **VENTBOX 150 Thin**. Podpora by měla být možná také pro tyto modely uvedené v [dokumentaci výrobce](https://licon.cz/rekuperace/ke-stazeni):
+1. Ve webovém rozhraní jednotky otevřete **Servisní nastavení technika** (`/servissetting`). Nastavte **Ext. komunikace → TCP/IP**. V části **MDB Slave ID** zjistíte identifikátor jednotky. Testovaná konfigurace používala týdenní režim. Podrobnosti k servisnímu nastavení a systémům s čidly jsou v [návodu výrobce](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf).
+2. V HA otevřete **Nastavení → Zařízení a služby → Přidat integraci → Ventbox Modbus**. Zadejte IP adresu, port (výchozí **502**) a Slave ID (výchozí **3**). Volbu motorů s konstantním průtokem nastavte podle výbavy. Rozhraní jednotky zobrazuje výkon v m³/h nebo v %.
+3. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
+4. Po změně adresy, portu nebo výbavy otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
 
-- VENTBOX 150 Thin
-- VENTBOX 200 Thin
-- VENTBOX 300
-- VENTBOX 400
-- VENTBOX 800
-- VENTBOX 800 Public
+## Měření a ovládání
 
-Jednotky používají stejné rozhraní Modbus. Dostupné funkce se ale mohou lišit podle výbavy konkrétní jednotky. Uvedení modelu v seznamu proto samo o sobě nepotvrzuje, že na něm byly všechny funkce integrace ověřeny.
+- Každých 30 s se načítají teploty, účinnost, elektrický příkon, výkon, otáčky, analogové a digitální vstupy, čas a původní kód poruchy. Varianta s konstantním průtokem navíc nabízí vlhkost, teplotu a hmotnostní průtok pro oba motory.
+- Číselné entity zapisují požadavek větrání, CO₂, RH, TVOC a radon do holding registrů. HA kontroluje hodnotu zpětným čtením. **Při živé zkoušce se požadavek uložil, ale průtok zůstal nulový.** Pro posouzení skutečného větrání sledujte výkon a otáčky. Externí vstupy vyjadřují zadané hodnoty, nikoli měření připojených sond.
+- Přepínač přetlaku M1 ověřuje stav cívky. Tlačítko synchronizace zapíše místní čas HA a kontroluje čas načtený z jednotky. Na testovaném firmwaru se nepodařilo prokázat posun skutečných hodin. Restart má samostatné tlačítko, které bylo vyzkoušeno na simulátoru. Po chybě může být výsledek příkazu nejistý.
+- Při výpadku přejdou entity do stavu nedostupnosti. Po obnovení spojení, restartu HA i znovunačtení integrace se stav přečte z jednotky. Předchozí příkazy se automaticky neopakují.
+- Čidla kvality vzduchu a radonové sondy mají samostatné mapy RTU. Předávání požadavků přes TCP se na zkoušené jednotce nepotvrdilo. Jejich entity se proto nevytvářejí. Signál MasterRTU lze sledovat v diagnostice. Integrace jej automaticky neaktivuje.
 
-## Firmware
-
-Vývoj a testování probíhá s firmwarem **2.500**. Aktuální firmware i dokumentace k jednotkám jsou dostupné na [stránce ke stažení výrobce](https://licon.cz/rekuperace/ke-stazeni).
-
-## Dokumentace
-
-- [Přehled registrů Modbus V3 (2025)](docs/MODBUS_V3_2025.md) — prohledávatelný přepis zdrojového sešitu.
-- [Zdrojový MODBUS_V3_2025.xlsx ze stránek výrobce](docs/MODBUS_V3_2025.xlsx).
-
-Přehled registrů vychází z dodaného sešitu a označuje údaje, které v něm nejsou specifikovány. Nejasné chování ověřte podle dokumentace výrobce nebo přímo na cílové jednotce.
+[Pokrytí registrů a výsledky zkoušek](docs/COVERAGE.md) · [Přepis registrů výrobce](docs/MODBUS_V3_2025.md) · [Zdrojový sešit](docs/MODBUS_V3_2025.xlsx) · [Hlášení chyb](https://github.com/luboshl/ha-ventbox-modbus/issues)
