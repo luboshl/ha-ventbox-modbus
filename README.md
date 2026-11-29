@@ -1,14 +1,14 @@
 # Ventbox Modbus pro Home Assistant
 
-![CZ](docs/flags/cz.svg) Integrace Home Assistantu pro komunikaci s rekuperačními jednotkami VENTBOX přes Modbus.
+<img src="docs/flags/cz.svg" width="18" height="12" alt="CZ"> Integrace Home Assistantu pro komunikaci s rekuperačními jednotkami VENTBOX přes Modbus.
 
-![GB](docs/flags/gb.svg) A Home Assistant integration for communicating with VENTBOX ventilation units over Modbus.
+<img src="docs/flags/gb.svg" width="18" height="12" alt="GB"> A Home Assistant integration for communicating with VENTBOX ventilation units over Modbus.
 
 ## Jazyk a cíloví uživatelé
 
-![CZ](docs/flags/cz.svg) Integrace je určena především českým uživatelům. VENTBOX je český výrobek a dokumentace výrobce je dostupná v češtině. Pokud bude zájem, je možné připravit také anglickou lokalizaci.
+<img src="docs/flags/cz.svg" width="18" height="12" alt="CZ"> Integrace je určena především českým uživatelům. VENTBOX je český výrobek a dokumentace výrobce je dostupná v češtině. Pokud bude zájem, je možné připravit také anglickou lokalizaci.
 
-![GB](docs/flags/gb.svg) This integration is primarily intended for Czech users. VENTBOX is a Czech product, and the manufacturer's documentation is available in Czech. An English localization can also be created if there is interest.
+<img src="docs/flags/gb.svg" width="18" height="12" alt="GB"> This integration is primarily intended for Czech users. VENTBOX is a Czech product, and the manufacturer's documentation is available in Czech. An English localization can also be created if there is interest.
 
 ## Podporované jednotky
 
