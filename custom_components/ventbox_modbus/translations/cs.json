@@ -22,6 +22,7 @@
     },
     "error": {
       "invalid_host": "Zadejte platnou IP adresu.",
+      "invalid_unit_id": "Zadejte celé číslo od 1 do 247.",
       "cannot_connect": "Výrobní číslo jednotky se nepodařilo načíst."
     },
     "abort": {

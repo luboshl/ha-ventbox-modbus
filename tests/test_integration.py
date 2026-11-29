@@ -86,9 +86,13 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             DOMAIN, context={"source": "user"}
         )
         self.assertEqual(form["type"], "form")
-        probatio.to_field_list(
+        fields = probatio.to_field_list(
             form["data_schema"], custom_serializer=cv.custom_serializer
         )
+        unit_id = next(field for field in fields if field["name"] == "unit_id")
+        self.assertEqual(unit_id["selector"]["number"]["mode"], "box")
+        invalid_unit_id = await self.flow(data={**self.data, "unit_id": 3.5})
+        self.assertEqual(invalid_unit_id["errors"]["unit_id"], "invalid_unit_id")
         await self.setup_unit()
         self.assertEqual(self.state("sensor", "te1"), "-2.3")
         self.assertEqual(self.state("sensor", "m1_mass"), "0")

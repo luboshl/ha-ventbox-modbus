@@ -22,6 +22,7 @@
     },
     "error": {
       "invalid_host": "Enter a valid IP address.",
+      "invalid_unit_id": "Enter a whole number from 1 to 247.",
       "cannot_connect": "Cannot read the unit serial number."
     },
     "abort": {

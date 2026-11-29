@@ -5,6 +5,7 @@ from ipaddress import ip_address
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import selector
 
 from . import DOMAIN, client_for
 from .protocol import ProtocolError
@@ -25,10 +26,13 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if data is not None:
             try:
-                data = {**data, "host": str(ip_address(data["host"]))}
+                host = str(ip_address(data["host"]))
             except ValueError:
                 errors["host"] = "invalid_host"
-            else:
+            if not float(data["unit_id"]).is_integer():
+                errors["unit_id"] = "invalid_unit_id"
+            if not errors:
+                data = {**data, "host": host, "unit_id": int(data["unit_id"])}
                 device = client_for(self.hass, data)
                 try:
                     async with device.lock:
@@ -50,8 +54,15 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 vol.Required("port", default=defaults.get("port", 502)): vol.All(
                     cv.port, vol.Range(min=1)
                 ),
-                vol.Required("unit_id", default=defaults.get("unit_id", 3)): vol.All(
-                    vol.Coerce(int), vol.Range(min=1, max=247)
+                vol.Required(
+                    "unit_id", default=defaults.get("unit_id", 3)
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1,
+                        max=247,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
                 ),
                 vol.Required("airflow", default=defaults.get("airflow", True)): bool,
             }
