@@ -6,7 +6,7 @@ Ventbox Modbus connects Home Assistant to a ventilation unit over local Modbus T
 
 ## Instalace
 
-Minimální podporovaná verze je **Home Assistant 2026.10.0**. Používá stejnou verzi knihovny pymodbus jako integrace (3.13.1).
+Minimální podporovaná verze je **Home Assistant 2026.10.0**. Integrace vyžaduje pymodbus od verze 3.13.1, kterou obsahují oba testované obrazy HA.
 
 <!-- hacs:hide -->
 [Otevřít repozitář v Marketplace nebo HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
