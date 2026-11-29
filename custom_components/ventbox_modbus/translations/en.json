@@ -1,0 +1,188 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "unit_id": "Modbus unit ID",
+          "airflow": "Constant-flow motors (output in m³/h)"
+        },
+        "title": "Connect to Ventbox"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "IP address",
+          "port": "Port",
+          "unit_id": "Modbus unit ID",
+          "airflow": "Constant-flow motors (output in m³/h)"
+        },
+        "title": "Change connection"
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot read the unit serial number."
+    },
+    "abort": {
+      "already_configured": "This unit is already configured.",
+      "wrong_device": "The serial number belongs to a different unit.",
+      "reconfigure_successful": "Connection updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "serial": {
+        "name": "Serial number"
+      },
+      "efficiency": {
+        "name": "Efficiency"
+      },
+      "power": {
+        "name": "Electrical power"
+      },
+      "output": {
+        "name": "Ventilation output"
+      },
+      "error_code": {
+        "name": "Fault code"
+      },
+      "te1": {
+        "name": "Temperature te1"
+      },
+      "te1p": {
+        "name": "Temperature te1p"
+      },
+      "te2": {
+        "name": "Temperature te2"
+      },
+      "ti1": {
+        "name": "Temperature ti1"
+      },
+      "ti2": {
+        "name": "Temperature ti2"
+      },
+      "m1_output": {
+        "name": "M1 output"
+      },
+      "m1_speed": {
+        "name": "M1 speed"
+      },
+      "m1_rh": {
+        "name": "M1 humidity"
+      },
+      "m1_temp": {
+        "name": "M1 temperature"
+      },
+      "m1_mass": {
+        "name": "M1 mass flow"
+      },
+      "ai1": {
+        "name": "Analog input 1"
+      },
+      "m2_output": {
+        "name": "M2 output"
+      },
+      "m2_speed": {
+        "name": "M2 speed"
+      },
+      "m2_rh": {
+        "name": "M2 humidity"
+      },
+      "m2_temp": {
+        "name": "M2 temperature"
+      },
+      "m2_mass": {
+        "name": "M2 mass flow"
+      },
+      "ai2": {
+        "name": "Analog input 2"
+      },
+      "year": {
+        "name": "Clock year"
+      },
+      "staged_year": {
+        "name": "Clock register year"
+      },
+      "month": {
+        "name": "Clock month"
+      },
+      "staged_month": {
+        "name": "Clock register month"
+      },
+      "day": {
+        "name": "Clock day"
+      },
+      "staged_day": {
+        "name": "Clock register day"
+      },
+      "hour": {
+        "name": "Clock hour"
+      },
+      "staged_hour": {
+        "name": "Clock register hour"
+      },
+      "minute": {
+        "name": "Clock minute"
+      },
+      "staged_minute": {
+        "name": "Clock register minute"
+      },
+      "second": {
+        "name": "Clock second"
+      },
+      "staged_second": {
+        "name": "Clock register second"
+      }
+    },
+    "number": {
+      "demand": {
+        "name": "Ventilation demand register"
+      },
+      "co2_input": {
+        "name": "External CO₂ input"
+      },
+      "rh_input": {
+        "name": "External humidity input"
+      },
+      "tvoc_input": {
+        "name": "External TVOC input"
+      },
+      "radon_input": {
+        "name": "External radon input"
+      }
+    },
+    "switch": {
+      "overpressure": {
+        "name": "M1 overpressure"
+      }
+    },
+    "binary_sensor": {
+      "master": {
+        "name": "MasterRTU signal"
+      },
+      "clock_pulse": {
+        "name": "Clock command active"
+      },
+      "restart_pulse": {
+        "name": "Restart command active"
+      },
+      "di1": {
+        "name": "Digital input 1"
+      },
+      "di2": {
+        "name": "Digital input 2"
+      },
+      "di3": {
+        "name": "Digital input 3"
+      }
+    },
+    "button": {
+      "restart": {
+        "name": "Restart unit"
+      },
+      "sync_clock": {
+        "name": "Synchronize unit clock"
+      }
+    }
+  }
+}

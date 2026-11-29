@@ -1,0 +1,188 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "host": "IP adresa",
+          "port": "Port",
+          "unit_id": "Modbus Slave ID",
+          "airflow": "Motory s konstantním průtokem (výkon v m³/h)"
+        },
+        "title": "Připojení k jednotce Ventbox"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "IP adresa",
+          "port": "Port",
+          "unit_id": "Modbus Slave ID",
+          "airflow": "Motory s konstantním průtokem (výkon v m³/h)"
+        },
+        "title": "Změnit připojení"
+      }
+    },
+    "error": {
+      "cannot_connect": "Výrobní číslo jednotky se nepodařilo načíst."
+    },
+    "abort": {
+      "already_configured": "Tato jednotka již byla přidána.",
+      "wrong_device": "Výrobní číslo patří jiné jednotce.",
+      "reconfigure_successful": "Připojení bylo aktualizováno."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "serial": {
+        "name": "Výrobní číslo"
+      },
+      "efficiency": {
+        "name": "Účinnost"
+      },
+      "power": {
+        "name": "Elektrický příkon"
+      },
+      "output": {
+        "name": "Výkon větrání"
+      },
+      "error_code": {
+        "name": "Kód poruchy"
+      },
+      "te1": {
+        "name": "Teplota te1"
+      },
+      "te1p": {
+        "name": "Teplota te1p"
+      },
+      "te2": {
+        "name": "Teplota te2"
+      },
+      "ti1": {
+        "name": "Teplota ti1"
+      },
+      "ti2": {
+        "name": "Teplota ti2"
+      },
+      "m1_output": {
+        "name": "M1 výkon"
+      },
+      "m1_speed": {
+        "name": "M1 otáčky"
+      },
+      "m1_rh": {
+        "name": "M1 vlhkost"
+      },
+      "m1_temp": {
+        "name": "M1 teplota"
+      },
+      "m1_mass": {
+        "name": "M1 hmotnostní průtok"
+      },
+      "ai1": {
+        "name": "Analogový vstup 1"
+      },
+      "m2_output": {
+        "name": "M2 výkon"
+      },
+      "m2_speed": {
+        "name": "M2 otáčky"
+      },
+      "m2_rh": {
+        "name": "M2 vlhkost"
+      },
+      "m2_temp": {
+        "name": "M2 teplota"
+      },
+      "m2_mass": {
+        "name": "M2 hmotnostní průtok"
+      },
+      "ai2": {
+        "name": "Analogový vstup 2"
+      },
+      "year": {
+        "name": "Hodiny – rok"
+      },
+      "staged_year": {
+        "name": "Registr hodin – rok"
+      },
+      "month": {
+        "name": "Hodiny – měsíc"
+      },
+      "staged_month": {
+        "name": "Registr hodin – měsíc"
+      },
+      "day": {
+        "name": "Hodiny – den"
+      },
+      "staged_day": {
+        "name": "Registr hodin – den"
+      },
+      "hour": {
+        "name": "Hodiny – hodina"
+      },
+      "staged_hour": {
+        "name": "Registr hodin – hodina"
+      },
+      "minute": {
+        "name": "Hodiny – minuta"
+      },
+      "staged_minute": {
+        "name": "Registr hodin – minuta"
+      },
+      "second": {
+        "name": "Hodiny – sekunda"
+      },
+      "staged_second": {
+        "name": "Registr hodin – sekunda"
+      }
+    },
+    "number": {
+      "demand": {
+        "name": "Registr požadavku větrání"
+      },
+      "co2_input": {
+        "name": "Externí vstup CO₂"
+      },
+      "rh_input": {
+        "name": "Externí vstup vlhkosti"
+      },
+      "tvoc_input": {
+        "name": "Externí vstup TVOC"
+      },
+      "radon_input": {
+        "name": "Externí vstup radonu"
+      }
+    },
+    "switch": {
+      "overpressure": {
+        "name": "Přetlak M1"
+      }
+    },
+    "binary_sensor": {
+      "master": {
+        "name": "Signál MasterRTU"
+      },
+      "clock_pulse": {
+        "name": "Aktivní impulz nastavení času"
+      },
+      "restart_pulse": {
+        "name": "Aktivní impulz restartu"
+      },
+      "di1": {
+        "name": "Digitální vstup 1"
+      },
+      "di2": {
+        "name": "Digitální vstup 2"
+      },
+      "di3": {
+        "name": "Digitální vstup 3"
+      }
+    },
+    "button": {
+      "restart": {
+        "name": "Restartovat jednotku"
+      },
+      "sync_clock": {
+        "name": "Synchronizovat čas jednotky"
+      }
+    }
+  }
+}
