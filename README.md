@@ -1,5 +1,7 @@
 # Ventbox Modbus pro Home Assistant
 
+> 🚧 **Work in progress:** Integrace zatím není připravená k instalaci do Home Assistantu přes HACS ani nový Home Assistant Marketplace.
+
 <img src="docs/flags/cz.svg" width="18" height="12" alt="CZ"> Integrace Home Assistantu pro komunikaci s rekuperačními jednotkami VENTBOX přes Modbus.
 
 <img src="docs/flags/gb.svg" width="18" height="12" alt="GB"> A Home Assistant integration for communicating with VENTBOX ventilation units over Modbus.
