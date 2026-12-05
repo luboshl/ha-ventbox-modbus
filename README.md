@@ -47,7 +47,7 @@ Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integrac
 
 **Modbus TCP** označuje čtení z registrů a cívek nebo zápis ovládacího příkazu. **Web (HTTP)** označuje čtení z místního webového rozhraní jednotky. M1 je přívodní ventilátor a M2 odtahový ventilátor. Jejich vlhkost, teplota a hmotnostní průtok jsou dostupné při zapnuté volbě motorů s konstantním průtokem.
 
-#### Ovládací prvky
+#### Ovládací prvky (Controls)
 
 | Entita v Home Assistantu | Zdroj | Popis |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integrac
 | Externí vstup radonu | Modbus TCP `(HR110)` | Čtení a zápis zadané koncentrace radonu v Bq/m³. |
 | Přetlak M1 | Modbus TCP `(Cívka 2)` | Přepínač pro čtení a změnu stavu přetlaku M1. |
 
-#### Senzory
+#### Senzory (Sensors)
 
 | Entita v Home Assistantu | Zdroj | Popis |
 | --- | --- | --- |
@@ -96,14 +96,14 @@ Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integrac
 | Teplota vnitřního výměníku CH/T | Web (HTTP) | Teplota vnitřního výměníku chlazení/topení v °C. |
 | Výkon chlazení/topení | Web (HTTP) | Výkon chlazení nebo topení v %. |
 
-#### Nastavení
+#### Nastavení (Configuration)
 
 | Entita v Home Assistantu | Zdroj | Popis |
 | --- | --- | --- |
 | Synchronizovat čas jednotky | Modbus TCP `(HR100–105, cívka 0, IR128–133)` | Tlačítko zapíše místní čas HA, odešle impulz a ověří čas jednotky zpětným čtením. |
 | Restartovat jednotku | Modbus TCP `(Cívka 1)` | Tlačítko odešle restartovací impulz. |
 
-#### Diagnostika
+#### Diagnostika (Diagnostic)
 
 | Entita v Home Assistantu | Zdroj | Popis |
 | --- | --- | --- |
