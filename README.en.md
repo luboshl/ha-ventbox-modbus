@@ -24,9 +24,13 @@ The latest firmware and unit documentation are available on the [manufacturer's 
 The minimum supported version is **Home Assistant 2026.10.0**. The integration requires pymodbus 3.13.1 or later. See the [test matrix](.github/workflows/validate.yml) for the Home Assistant versions covered by automated tests.
 
 <!-- hacs:hide -->
-[Open the repository in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
+In Home Assistant **2026.11 and later**, open [Ventbox Modbus in the Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration). You can also go to **Settings → Marketplace → Add from link** and enter `https://github.com/luboshl/ha-ventbox-modbus`.
 
-Once the integration is published on the main branch, open the link, download the integration and follow the restart instructions. To install manually from a pull request branch, copy the entire `custom_components/ventbox_modbus` directory to the same path in your Home Assistant configuration and restart Home Assistant.
+1. If prompted, connect your GitHub account and confirm adding the repository.
+2. Open **Ventbox Modbus** and install the integration.
+3. On first installation, continue directly to the unit setup below. After an update, restart Home Assistant when prompted.
+
+In Home Assistant **2026.10**, [install through HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration) and restart Home Assistant after downloading. For manual installation, copy the entire `custom_components/ventbox_modbus` directory to the same path in your Home Assistant configuration and restart Home Assistant.
 <!-- hacs:end -->
 
 ## Connecting the unit

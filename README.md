@@ -24,9 +24,13 @@ Aktuální firmware a dokumentaci k jednotkám najdete na [stránce ke stažení
 Minimální podporovaná verze je **Home Assistant 2026.10.0**. Integrace vyžaduje pymodbus od verze 3.13.1. Verze Home Assistantu zahrnuté do automatických testů najdete v [testovací matici](.github/workflows/validate.yml).
 
 <!-- hacs:hide -->
-[Otevřít repozitář v Marketplace nebo HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
+V Home Assistantu **2026.11 a novějším** otevřete [Ventbox Modbus v Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration). Stejný repozitář můžete přidat přes **Nastavení → Marketplace → Přidat z odkazu** zadáním `https://github.com/luboshl/ha-ventbox-modbus`.
 
-Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integraci a postupujte podle pokynů k restartu. Pro ruční instalaci z větve PR zkopírujte celý adresář `custom_components/ventbox_modbus` do stejné cesty v konfiguraci HA a restartujte HA.
+1. Pokud vás Marketplace vyzve, propojte účet GitHub a potvrďte přidání repozitáře.
+2. Otevřete **Ventbox Modbus** a nainstalujte integraci.
+3. Při první instalaci můžete rovnou pokračovat připojením jednotky podle návodu níže. Po aktualizaci restartujte Home Assistant podle výzvy.
+
+V Home Assistantu **2026.10** použijte [instalaci přes HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration) a po stažení restartujte Home Assistant. Pro ruční instalaci zkopírujte celý adresář `custom_components/ventbox_modbus` do stejné cesty v konfiguraci Home Assistantu a restartujte jej.
 <!-- hacs:end -->
 
 ## Připojení jednotky

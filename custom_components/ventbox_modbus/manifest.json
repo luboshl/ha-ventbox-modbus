@@ -8,6 +8,9 @@
     "@luboshl"
   ],
   "config_flow": true,
+  "connectivity": [
+    "modbus"
+  ],
   "documentation": "https://github.com/luboshl/ha-ventbox-modbus",
   "integration_type": "device",
   "iot_class": "local_polling",
@@ -18,5 +21,5 @@
   "requirements": [
     "pymodbus>=3.13.1"
   ],
-  "version": "0.1.0"
+  "version": "1.0.0"
 }
