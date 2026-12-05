@@ -107,7 +107,7 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         await self.hass.config_entries.async_reload(self.entry.entry_id)
         await self.hass.async_block_till_done()
         self.assertEqual(
-            self.entity_id(key), "number.ventbox_upstairs_ventilation_demand_register"
+            self.entity_id(key), "number.ventbox_upstairs_target_ventilation_level"
         )
         self.assertEqual(self.entity_id(("number", "co2_input")), existing)
         self.assertEqual(
