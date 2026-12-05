@@ -1,8 +1,9 @@
 """Entities sharing the device coordinator and serialized command path."""
 
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import slugify
 
 from . import DOMAIN
 from .protocol import ProtocolError
@@ -18,12 +19,26 @@ class VentboxEntity(CoordinatorEntity):
         self.address = address
         self._attr_translation_key = key
         self._attr_unique_id = f"{serial}_{key}"
-        self._attr_device_info = DeviceInfo(
+        self._attr_device_info = dr.DeviceInfo(
             identifiers={(DOMAIN, serial)},
             name="Ventbox",
             manufacturer="LICON",
             serial_number=serial,
         )
+        if coordinator.firmware_version is not None:
+            self._attr_device_info["sw_version"] = coordinator.firmware_version
+
+    def add_to_platform_start(self, hass, platform, parallel_updates):
+        super().add_to_platform_start(hass, platform, parallel_updates)
+        # HA has now loaded the platform translations used for entity IDs.
+        entry = self.coordinator.config_entry
+        device = dr.async_get(hass).async_get_device_by_identifier(
+            (DOMAIN, entry.unique_id), entry.entry_id
+        )
+        device_name = (device.name_by_user or device.name) if device else None
+        entity_name = self.suggested_object_id or self.translation_key
+        object_id = slugify(f"{device_name or self.device_info['name']} {entity_name}")
+        self.entity_id = f"{platform.domain}.{object_id}"
 
     @property
     def raw(self):

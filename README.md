@@ -1,12 +1,27 @@
 # Ventbox Modbus pro Home Assistant
 
-Lokální integrace pro rekuperační jednotky VENTBOX. Ověřený model je **VENTBOX 150 Thin, firmware 2.500**, s motory s konstantním průtokem. Výrobce uvádí také modely 200 Thin, 300, 400, 800 a 800 Public. Kompatibilitu těchto modelů a jejich výbavy jsme zatím fyzicky neověřili. [Dokumentace a firmware výrobce](https://licon.cz/rekuperace/ke-stazeni).
+[<img src="docs/flags/gb.svg" width="18" height="12" alt="" /> English version](README.en.md)
 
-Ventbox Modbus connects Home Assistant to a ventilation unit over local Modbus TCP. The integration includes Czech and English UI translations. An English README can be added on request.
+Lokální integrace pro rekuperační jednotky VENTBOX přes Modbus TCP.
+
+## Podporované jednotky a firmware
+
+Integrace je vyvíjena a testována na jednotce **VENTBOX 150 Thin** s firmwarem **2.500** a motory s konstantním průtokem. Tyto modely používají stejné rozhraní Modbus a měly by být kompatibilní:
+
+- VENTBOX 150 Thin
+- VENTBOX 200 Thin
+- VENTBOX 300
+- VENTBOX 400
+- VENTBOX 800
+- VENTBOX 800 Public
+
+Dostupné funkce se mohou lišit podle výbavy. Na uvedených modelech nebyly všechny funkce ověřeny.
+
+Aktuální firmware a dokumentaci k jednotkám najdete na [stránce ke stažení výrobce](https://licon.cz/rekuperace/ke-stazeni).
 
 ## Instalace
 
-Minimální podporovaná verze je **Home Assistant 2026.10.0**. Integrace vyžaduje pymodbus od verze 3.13.1, kterou obsahují oba testované obrazy HA.
+Minimální podporovaná verze je **Home Assistant 2026.10.0**. Integrace vyžaduje pymodbus od verze 3.13.1. Verze Home Assistantu zahrnuté do automatických testů najdete v [testovací matici](.github/workflows/validate.yml).
 
 <!-- hacs:hide -->
 [Otevřít repozitář v Marketplace nebo HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
@@ -16,17 +31,89 @@ Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integrac
 
 ## Připojení jednotky
 
-1. Ve webovém rozhraní jednotky otevřete **Servisní nastavení technika** (`/servissetting`). Nastavte **Ext. komunikace → TCP/IP**. V části **MDB Slave ID** zjistíte identifikátor jednotky. Testovaná konfigurace používala týdenní režim. Podrobnosti k servisnímu nastavení a systémům s čidly jsou v [návodu výrobce](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf).
-2. V HA otevřete **Nastavení → Zařízení a služby → Přidat integraci → Ventbox Modbus**. Zadejte IP adresu, port (výchozí **502**) a Slave ID (výchozí **3**). Volbu motorů s konstantním průtokem nastavte podle výbavy. Rozhraní jednotky zobrazuje výkon v m³/h nebo v %.
+1. Ve webovém rozhraní jednotky otevřete **Servisní nastavení technika** (`/servissetting`). Nastavte **Ext. komunikace → TCP/IP** a v části **MDB Slave ID** zjistěte identifikátor jednotky. Pro ovládání výkonu z HA nastavte v servisním nastavení režim **Týdenní** a na hlavní obrazovce jednotky zvolte **Auto**. Podrobnosti k servisnímu nastavení a systémům s čidly jsou v [návodu výrobce](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf).
+2. V HA otevřete **Nastavení → Zařízení a služby → Přidat integraci → Ventbox Modbus**. Zadejte IP adresu, port (výchozí **502**) a **Modbus Slave ID** (výchozí **3**). U motorů s konstantním průtokem zapněte volbu **Motory s konstantním průtokem (výkon v m³/h)**. U motorů řízených napětím 0–10 V ji ponechte vypnutou, aby se výkon zobrazoval v procentech.
 3. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
-4. Po změně adresy, portu nebo výbavy otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
+4. Pro změnu připojení nebo typu motorů otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
 
 ## Měření a ovládání
 
-- Každých 30 s se načítají teploty, účinnost, elektrický příkon, výkon, otáčky, analogové a digitální vstupy, čas a původní kód poruchy. Varianta s konstantním průtokem navíc nabízí vlhkost, teplotu a hmotnostní průtok pro oba motory.
-- Číselné entity zapisují požadavek větrání, CO₂, RH, TVOC a radon do holding registrů. HA kontroluje hodnotu zpětným čtením. **Při živé zkoušce se požadavek uložil, ale průtok zůstal nulový.** Pro posouzení skutečného větrání sledujte výkon a otáčky. Externí vstupy vyjadřují zadané hodnoty, nikoli měření připojených sond.
-- Přepínač přetlaku M1 ověřuje stav cívky. Tlačítko synchronizace zapíše místní čas HA a kontroluje čas načtený z jednotky. Na testovaném firmwaru se nepodařilo prokázat posun skutečných hodin. Restart má samostatné tlačítko, které bylo vyzkoušeno na simulátoru. Po chybě může být výsledek příkazu nejistý.
+- Volba **Načítat doplňující údaje z webového rozhraní jednotky** je ve výchozím stavu zapnutá i pro stávající instalace. Změníte ji přes **Znovu nakonfigurovat**. Webové údaje integrace obnovuje běžně každých 30 s přes místní HTTP na portu 80. Při spuštění načte z webu také verzi firmwaru a zobrazí ji v informacích o zařízení. Vypnutím volby se zastaví všechny webové dotazy. Chybějící webová měření se zobrazí jako nedostupná.
+- Údaje z Modbusu se načítají každých 30 s.
+- Externí vstupy lze plnit například hodnotami z jiného senzoru pomocí automatizace.
 - Při výpadku přejdou entity do stavu nedostupnosti. Po obnovení spojení, restartu HA i znovunačtení integrace se stav přečte z jednotky. Předchozí příkazy se automaticky neopakují.
-- Čidla kvality vzduchu a radonové sondy mají samostatné mapy RTU. Předávání požadavků přes TCP se na zkoušené jednotce nepotvrdilo. Jejich entity se proto nevytvářejí. Signál MasterRTU lze sledovat v diagnostice. Integrace jej automaticky neaktivuje.
 
-[Pokrytí registrů a výsledky zkoušek](docs/COVERAGE.md) · [Přepis registrů výrobce](docs/MODBUS_V3_2025.md) · [Zdrojový sešit](docs/MODBUS_V3_2025.xlsx) · [Hlášení chyb](https://github.com/luboshl/ha-ventbox-modbus/issues)
+### Přehled entit a zdrojů dat
+
+**Modbus TCP** označuje čtení z registrů a cívek nebo zápis ovládacího příkazu. **Web (HTTP)** označuje čtení z místního webového rozhraní jednotky. M1 je přívodní ventilátor a M2 odtahový ventilátor. Jejich vlhkost, teplota a hmotnostní průtok jsou dostupné při zapnuté volbě motorů s konstantním průtokem.
+
+| Entita v Home Assistantu | Zdroj | Popis |
+| --- | --- | --- |
+| Výrobní číslo | Modbus TCP `(IR100)` | Výrobní číslo používané k identifikaci jednotky. |
+| Teplota te1 | Modbus TCP `(IR110)` | Teplota Te1 v °C. |
+| Teplota te1p | Modbus TCP `(IR111)` | Teplota Te1p v °C. |
+| Teplota te2 | Modbus TCP `(IR112)` | Teplota Te2 v °C. |
+| Teplota ti1 | Modbus TCP `(IR113)` | Teplota Ti1 v °C. |
+| Teplota ti2 | Modbus TCP `(IR114)` | Teplota Ti2 v °C. |
+| Účinnost | Modbus TCP `(IR115)` | Účinnost hlášená jednotkou v %. |
+| Elektrický příkon | Modbus TCP `(IR116)` | Celkový elektrický příkon jednotky ve W. |
+| Výkon větrání | Modbus TCP `(IR117)` | Skutečný výkon větrání. |
+| M1 výkon | Modbus TCP `(IR118)` | Výkon přívodu. |
+| M2 výkon | Modbus TCP `(IR119)` | Výkon odtahu. |
+| M1 otáčky | Modbus TCP `(IR120)` | Otáčky přívodního ventilátoru za minutu. |
+| M2 otáčky | Modbus TCP `(IR121)` | Otáčky odtahového ventilátoru za minutu. |
+| M1 vlhkost | Modbus TCP `(IR122)` | Relativní vlhkost v %. |
+| M2 vlhkost | Modbus TCP `(IR123)` | Relativní vlhkost v %. |
+| M1 teplota | Modbus TCP `(IR124)` | Teplota vzduchu v °C. |
+| M2 teplota | Modbus TCP `(IR125)` | Teplota vzduchu v °C. |
+| M1 hmotnostní průtok | Modbus TCP `(IR126)` | Hmotnostní průtok v kg/h. |
+| M2 hmotnostní průtok | Modbus TCP `(IR127)` | Hmotnostní průtok v kg/h. |
+| Kód poruchy | Modbus TCP `(IR134)` | Číselný kód poruchy hlášený jednotkou. |
+| Analogový vstup 1 | Modbus TCP `(IR170)` | Napětí na vstupu AI1 ve V. |
+| Analogový vstup 2 | Modbus TCP `(IR171)` | Napětí na vstupu AI2 ve V. |
+| Digitální vstup 1 | Modbus TCP `(IR173)` | Stav vstupu DI1. |
+| Digitální vstup 2 | Modbus TCP `(IR174)` | Stav vstupu DI2. |
+| Digitální vstup 3 | Modbus TCP `(IR175)` | Stav vstupu DI3. |
+| Aktivní impulz nastavení času | Modbus TCP `(Cívka 0)` | Stav povelové cívky pro nastavení času. |
+| Aktivní impulz restartu | Modbus TCP `(Cívka 1)` | Stav povelové cívky pro restart. |
+| Signál MasterRTU | Modbus TCP `(Cívka 31)` | Stav signálu pro externí řízení. |
+| Požadovaný výkon větrání | Modbus TCP `(HR106)` | Čtení a zápis požadovaného výkonu v %. |
+| Externí vstup CO₂ | Modbus TCP `(HR107)` | Čtení a zápis zadané koncentrace CO₂ v ppm. |
+| Externí vstup vlhkosti | Modbus TCP `(HR108)` | Čtení a zápis zadané relativní vlhkosti v %. |
+| Externí vstup TVOC | Modbus TCP `(HR109)` | Čtení a zápis zadané koncentrace TVOC v ppm. |
+| Externí vstup radonu | Modbus TCP `(HR110)` | Čtení a zápis zadané koncentrace radonu v Bq/m³. |
+| Přetlak M1 | Modbus TCP `(Cívka 2)` | Přepínač pro čtení a změnu stavu přetlaku M1. |
+| Synchronizovat čas jednotky | Modbus TCP `(HR100–105, cívka 0, IR128–133)` | Tlačítko zapíše místní čas HA, odešle impulz a ověří čas jednotky zpětným čtením. |
+| Restartovat jednotku | Modbus TCP `(Cívka 1)` | Tlačítko odešle restartovací impulz. |
+| Aktivní předehřev | Web (HTTP) | Stav indikátoru předehřevu. |
+| Výkon předehřevu | Web (HTTP) | Výkon předehřevu v %. |
+| Aktivní bypass | Web (HTTP) | Stav indikátoru bypassu. |
+| Stav filtrů | Web (HTTP) | Stav filtrů v %. Hodnota 0 % značí čisté filtry, 100 % výměnu. |
+| Výměna filtrů | Web (HTTP) | Stav výstrahy výměny filtrů. |
+| Manuální režim | Web (HTTP) | Stav volby Manual/Auto, aktivní při volbě Manual. |
+| Jednotka v provozu | Web (HTTP) | Stav zapnutí jednotky podle webového rozhraní. |
+| Intenzivní větrání | Web (HTTP) | Stav režimu intenzivního větrání. |
+| Režim dovolená | Web (HTTP) | Stav režimu dovolená. |
+| Rozmrazování | Web (HTTP) | Stav indikátoru rozmrazování. |
+| Příkon přívodního ventilátoru M1 | Web (HTTP) | Elektrický příkon přívodního ventilátoru ve W. |
+| Příkon odtahového ventilátoru M2 | Web (HTTP) | Elektrický příkon odtahového ventilátoru ve W. |
+| Teplota venkovního výměníku CH/T | Web (HTTP) | Teplota venkovního výměníku chlazení/topení v °C. |
+| Teplota vnitřního výměníku CH/T | Web (HTTP) | Teplota vnitřního výměníku chlazení/topení v °C. |
+| Výkon chlazení/topení | Web (HTTP) | Výkon chlazení nebo topení v %. |
+| Poslední hlášení poruchy | Web (HTTP) | Text aktivní nebo poslední zaznamenané poruchy. Atribut `history` obsahuje až osm záznamů. |
+
+### Externí řízení výkonu
+
+Po načtení integrace HA automaticky zapisuje signál `MasterRTU` každých 5 sekund. Platí to i pro stávající instalace po aktualizaci. V režimu **Auto** může jednotka hned použít požadavek na výkon, který už má uložený.
+
+Výkon zadávejte v procentech přes entitu **Požadovaný výkon větrání**. Skutečný výkon sledujte na snímači **Výkon větrání**.
+
+Zápis požadavku přes Modbus TCP s pravidelným signálem byl ověřen na **VENTBOXu 150 Thin s firmwarem 2.500**. Zadané procento je požadavek pro regulaci jednotky. Skutečný průtok závisí na jejích provozních podmínkách. Pokud je nižší, porovnejte průtok a otáčky přívodního ventilátoru **M1** a odtahového ventilátoru **M2**. [Návod výrobce k diagnostice nízkého průtoku](https://licon.cz/getFile/id%3A472787/type%3A/CZ_MN_VB_Uvedeni_do_provozu_Software.pdf#page=27)
+
+Na **VENTBOXu s firmwarem 2.500** při přepnutí do režimu **Manual** převzalo řízení místní ovládání a návrat do **Auto** obnovil uložený externí požadavek. Při vypnutí nebo odebrání integrace se signál přestane odesílat.
+
+## Dokumentace
+
+- [Přehled registrů Modbus V3 (2025)](docs/MODBUS_V3_2025.md) — prohledávatelný přepis zdrojového sešitu.
+- [Zdrojový MODBUS_V3_2025.xlsx ze stránek výrobce](docs/MODBUS_V3_2025.xlsx).
+- Hlášení chyb: <https://github.com/luboshl/ha-ventbox-modbus/issues>

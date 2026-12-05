@@ -64,6 +64,7 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
+                vol.Required("read_web", default=defaults.get("read_web", True)): bool,
                 vol.Required("airflow", default=defaults.get("airflow", True)): bool,
             }
         )

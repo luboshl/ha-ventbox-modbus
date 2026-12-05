@@ -6,7 +6,12 @@
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
-          "airflow": "Constant-flow motors (output in m³/h)"
+          "airflow": "Constant-flow motors (output in m³/h)",
+          "read_web": "Read additional data from the unit’s web interface"
+        },
+        "data_description": {
+          "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
+          "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."
         },
         "title": "Connect to Ventbox"
       },
@@ -15,7 +20,12 @@
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
-          "airflow": "Constant-flow motors (output in m³/h)"
+          "airflow": "Constant-flow motors (output in m³/h)",
+          "read_web": "Read additional data from the unit’s web interface"
+        },
+        "data_description": {
+          "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
+          "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."
         },
         "title": "Change connection"
       }
@@ -99,46 +109,34 @@
       "ai2": {
         "name": "Analog input 2"
       },
-      "year": {
-        "name": "Clock year"
+      "preheat_output": {
+        "name": "Preheat output"
       },
-      "staged_year": {
-        "name": "Clock register year"
+      "filter_condition": {
+        "name": "Filter loading"
       },
-      "month": {
-        "name": "Clock month"
+      "m1_power": {
+        "name": "Supply fan M1 power"
       },
-      "staged_month": {
-        "name": "Clock register month"
+      "m2_power": {
+        "name": "Extract fan M2 power"
       },
-      "day": {
-        "name": "Clock day"
+      "outdoor_exchanger": {
+        "name": "Heating/cooling outdoor exchanger temperature"
       },
-      "staged_day": {
-        "name": "Clock register day"
+      "indoor_exchanger": {
+        "name": "Heating/cooling indoor exchanger temperature"
       },
-      "hour": {
-        "name": "Clock hour"
+      "hc_output": {
+        "name": "Heating/cooling output"
       },
-      "staged_hour": {
-        "name": "Clock register hour"
-      },
-      "minute": {
-        "name": "Clock minute"
-      },
-      "staged_minute": {
-        "name": "Clock register minute"
-      },
-      "second": {
-        "name": "Clock second"
-      },
-      "staged_second": {
-        "name": "Clock register second"
+      "fault_log": {
+        "name": "Latest fault message"
       }
     },
     "number": {
       "demand": {
-        "name": "Ventilation demand register"
+        "name": "Target ventilation level"
       },
       "co2_input": {
         "name": "External CO₂ input"
@@ -176,6 +174,30 @@
       },
       "di3": {
         "name": "Digital input 3"
+      },
+      "preheat": {
+        "name": "Preheat active"
+      },
+      "bypass": {
+        "name": "Bypass active"
+      },
+      "filter_alert": {
+        "name": "Filter replacement due"
+      },
+      "manual_mode": {
+        "name": "Manual mode"
+      },
+      "running": {
+        "name": "Unit running"
+      },
+      "boost": {
+        "name": "Boost active"
+      },
+      "holiday": {
+        "name": "Holiday mode"
+      },
+      "defrost": {
+        "name": "Defrost active"
       }
     },
     "button": {

@@ -11,9 +11,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import probatio
+from aiohttp import web
+from aiohttp.test_utils import TestServer
 from homeassistant import bootstrap
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.runner import RuntimeConfig
 from simulator import Simulator
@@ -63,6 +67,9 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
     def state(self, platform, key):
         return self.hass.states.get(self.entity_id((platform, key))).state
 
+    def command_writes(self):
+        return [write for write in self.sim.writes if write != (5, 31)]
+
     async def service(self, platform, action, key, **fields):
         await self.hass.services.async_call(
             platform,
@@ -81,6 +88,33 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         await self.hass.async_block_till_done()
         self.assertEqual(self.entry.state.value, "loaded")
 
+    async def test_entity_id_uses_device_without_area(self):
+        # Introduce the demand register only after the device has an area.
+        with patch(
+            "custom_components.ventbox_modbus.number.SETTINGS",
+            {107: ("co2_input", 400, 2000, "ppm")},
+        ):
+            await self.setup_unit()
+        registry = er.async_get(self.hass)
+        key = ("number", "demand")
+        self.assertIsNone(self.entity_id(key))
+        existing = self.entity_id(("number", "co2_input"))
+        device_id = registry.async_get(existing).device_id
+        area = ar.async_get(self.hass).async_get_or_create("Hallway")
+        dr.async_get(self.hass).async_update_device(
+            device_id, area_id=area.id, name_by_user="Ventbox Upstairs"
+        )
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(
+            self.entity_id(key), "number.ventbox_upstairs_ventilation_demand_register"
+        )
+        self.assertEqual(self.entity_id(("number", "co2_input")), existing)
+        self.assertEqual(
+            registry.async_regenerate_entity_id(registry.async_get(existing)),
+            existing.replace("number.ventbox_", "number.ventbox_upstairs_"),
+        )
+
     async def test_lifecycle(self):
         form = await self.hass.config_entries.flow.async_init(
             DOMAIN, context={"source": "user"}
@@ -89,6 +123,9 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         fields = probatio.to_field_list(
             form["data_schema"], custom_serializer=cv.custom_serializer
         )
+        self.assertNotIn("room_probes", {field["name"] for field in fields})
+        self.assertNotIn("radon_probes", {field["name"] for field in fields})
+        self.assertNotIn("external_control", {field["name"] for field in fields})
         unit_id = next(field for field in fields if field["name"] == "unit_id")
         self.assertEqual(unit_id["selector"]["number"]["mode"], "box")
         invalid_unit_id = await self.flow(data={**self.data, "unit_id": 3.5})
@@ -122,16 +159,57 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         await coordinator.async_refresh()
         self.assertEqual(self.state("sensor", "power"), "21")
         self.assertEqual(self.state("sensor", "m1_temp"), "0.0")
-        self.assertEqual(self.sim.writes, [])
+        self.assertEqual(self.command_writes(), [])
+
+    async def test_removed_clock_sensors(self):
+        await self.setup_unit()
+        registry = er.async_get(self.hass)
+        removed_keys = (
+            "year",
+            "month",
+            "day",
+            "hour",
+            "minute",
+            "second",
+            "staged_year",
+            "staged_month",
+            "staged_day",
+            "staged_hour",
+            "staged_minute",
+            "staged_second",
+        )
+        for key in removed_keys:
+            self.assertIsNone(self.entity_id(("sensor", key)))
+            registry.async_get_or_create(
+                "sensor",
+                DOMAIN,
+                f"{self.entry.unique_id}_{key}",
+                config_entry=self.entry,
+                suggested_object_id=f"renamed_clock_{key}",
+                disabled_by=er.RegistryEntryDisabler.USER,
+            )
+
+        self.assertTrue(
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+        )
+        for key in removed_keys:
+            self.assertIsNone(self.entity_id(("sensor", key)))
+        for table, addresses in (("ir", range(128, 134)), ("hr", range(100, 106))):
+            for address in addresses:
+                self.assertNotIn((table, address), self.entry.runtime_data.data)
 
     async def test_commands(self):
         await self.setup_unit()
         for value in (10.5, 101):
             with self.assertRaises((HomeAssistantError, ValueError)):
                 await self.service("number", "set_value", "demand", value=value)
-        self.assertEqual(self.sim.writes, [])
+        self.assertEqual(self.command_writes(), [])
         await self.service("number", "set_value", "demand", value=24)
         self.assertEqual(self.sim.holding[106], 24)
+        self.assertEqual(self.command_writes(), [(6, 106)])
+        await self.service("number", "set_value", "co2_input", value=900)
+        self.assertEqual(self.sim.holding[107], 900)
+        self.assertEqual(self.command_writes()[-1], (16, 107))
         await self.service("switch", "turn_on", "overpressure")
         self.assertTrue(self.sim.coils[2])
         await self.service("button", "press", "sync_clock")
@@ -144,11 +222,123 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.sim.ignore_write = True
         with self.assertRaises(HomeAssistantError):
             await self.service("number", "set_value", "demand", value=33)
-        self.assertEqual(self.sim.writes.count((5, 1)), 2)
-        writes = list(self.sim.writes)
+        self.assertEqual(self.command_writes().count((5, 1)), 2)
+        writes = self.command_writes()
         await self.hass.config_entries.async_reload(self.entry.entry_id)
-        self.assertEqual(writes, self.sim.writes)
+        self.assertEqual(writes, self.command_writes())
         self.assertEqual(self.state("number", "demand"), "24")
+
+    async def test_master_rtu_lifecycle(self):
+        interval = 0.05
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            await self.setup_unit()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.sim.master_signal.clear()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.assertTrue(self.sim.coils[31])
+
+            self.hass.config_entries.async_update_entry(
+                self.entry, data={**self.entry.data, "external_control": False}
+            )
+            self.assertTrue(
+                await self.hass.config_entries.async_reload(self.entry.entry_id)
+            )
+            self.sim.master_signal.clear()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.assertEqual(self.command_writes(), [])
+
+            self.assertTrue(
+                await self.hass.config_entries.async_unload(self.entry.entry_id)
+            )
+            writes = list(self.sim.writes)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+
+    async def test_web_preheat_and_reconfigure(self):
+        requests = []
+        payload = {"wwwpred": "1", "wAM": "0", "wFiltr": "1"}
+        pages = {
+            "/readTitVerIndex": {"oVersion": "V2.500"},
+            "/readDataIndex": payload,
+            "/readDataInfo": {"wProcPred": " 0", "wFiltr": "42"},
+            "/readDataInfohc": {"wTempOut": "-3.5", "wTempExch": "0", "wCPower": "0"},
+            "/readDataInfolog": {"wActErr": "", "wNum1": "4", "wDesc1": "Motor fault"},
+        }
+
+        async def handler(request):
+            requests.append(request.path)
+            if request.path not in pages:
+                raise web.HTTPNotFound()
+            return web.json_response(pages[request.path], content_type="text/html")
+
+        app = web.Application()
+        app.router.add_get("/{page}", handler)
+        async with TestServer(app) as server:
+            with patch("custom_components.ventbox_modbus.firmware.WEB_PORT", server.port):
+                await self.setup_unit()
+                self.assertEqual(self.state("binary_sensor", "preheat"), "on")
+                self.assertEqual(self.state("binary_sensor", "manual_mode"), "off")
+                self.assertEqual(self.state("binary_sensor", "filter_alert"), "on")
+                for key, expected in {
+                    "preheat_output": 0, "filter_condition": 42,
+                    "outdoor_exchanger": -3.5, "indoor_exchanger": 0, "hc_output": 0,
+                }.items():
+                    self.assertEqual(float(self.state("sensor", key)), expected)
+                self.assertEqual(self.state("sensor", "m1_power"), "unavailable")
+                self.assertEqual(self.state("sensor", "fault_log"), "Motor fault")
+                self.assertNotIn("/readDataInfosenz", requests)
+                self.assertNotIn("/readDataInforad", requests)
+                self.assertEqual(len(requests), len(set(requests)))
+                for value, expected in [("0", "off"), ("?", "unavailable"), (1, "on")]:
+                    payload["wwwpred"] = value
+                    await self.entry.runtime_data.async_refresh()
+                    self.assertEqual(self.state("binary_sensor", "preheat"), expected)
+                    self.assertEqual(self.state("sensor", "power"), "9")
+
+                requests.clear()
+                await self.flow("reconfigure", {**self.data, "read_web": False}, self.entry)
+                await self.hass.async_block_till_done()
+                await self.entry.runtime_data.async_refresh()
+                self.assertEqual(requests, [])
+                self.assertEqual(self.state("binary_sensor", "preheat"), "unavailable")
+                self.assertEqual(self.state("sensor", "power"), "9")
+
+    async def test_device_metadata(self):
+        self.sim.inputs[100] = 49
+        await self.setup_unit()
+        registry = dr.async_get(self.hass)
+        entities = er.async_get(self.hass)
+        serial_entity = self.entity_id(("sensor", "serial"))
+        device_id = entities.async_get(serial_entity).device_id
+        registry.async_update_device(device_id, serial_number="00049")
+
+        payload = '{"oVersion": "ver V2.500"}'
+
+        async def version(_request):
+            return web.Response(text=payload, content_type="text/html")
+
+        app = web.Application()
+        app.router.add_get("/readTitVerIndex", version)
+        async with TestServer(app) as server:
+            with patch(
+                "custom_components.ventbox_modbus.firmware.WEB_PORT", server.port
+            ):
+                self.assertTrue(
+                    await self.hass.config_entries.async_reload(self.entry.entry_id)
+                )
+                self.assertEqual(self.entity_id(("sensor", "serial")), serial_entity)
+                self.assertEqual(entities.async_get(serial_entity).device_id, device_id)
+                updated = registry.async_get(device_id)
+                self.assertEqual(updated.serial_number, "49")
+                self.assertEqual(updated.sw_version, "V2.500")
+                self.assertEqual(self.hass.states.get(serial_entity).state, "49")
+
+                payload = "<html>Unavailable</html>"
+                self.assertTrue(
+                    await self.hass.config_entries.async_reload(self.entry.entry_id)
+                )
+                self.assertEqual(registry.async_get(device_id).sw_version, "V2.500")
+                self.assertEqual(self.state("sensor", "te1"), "-2.3")
 
     @unittest.skipUnless(
         os.getenv("VENTBOX_TEST_HOST"), "optional read-only hardware test"

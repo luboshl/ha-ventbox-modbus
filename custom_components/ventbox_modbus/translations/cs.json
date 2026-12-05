@@ -6,7 +6,12 @@
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
-          "airflow": "Motory s konstantním průtokem (výkon v m³/h)"
+          "airflow": "Motory s konstantním průtokem (výkon v m³/h)",
+          "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
+        },
+        "data_description": {
+          "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
+          "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
         },
         "title": "Připojení k jednotce Ventbox"
       },
@@ -15,7 +20,12 @@
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
-          "airflow": "Motory s konstantním průtokem (výkon v m³/h)"
+          "airflow": "Motory s konstantním průtokem (výkon v m³/h)",
+          "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
+        },
+        "data_description": {
+          "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
+          "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
         },
         "title": "Změnit připojení"
       }
@@ -99,46 +109,34 @@
       "ai2": {
         "name": "Analogový vstup 2"
       },
-      "year": {
-        "name": "Hodiny – rok"
+      "preheat_output": {
+        "name": "Výkon předehřevu"
       },
-      "staged_year": {
-        "name": "Registr hodin – rok"
+      "filter_condition": {
+        "name": "Stav filtrů"
       },
-      "month": {
-        "name": "Hodiny – měsíc"
+      "m1_power": {
+        "name": "Příkon přívodního ventilátoru M1"
       },
-      "staged_month": {
-        "name": "Registr hodin – měsíc"
+      "m2_power": {
+        "name": "Příkon odtahového ventilátoru M2"
       },
-      "day": {
-        "name": "Hodiny – den"
+      "outdoor_exchanger": {
+        "name": "Teplota venkovního výměníku CH/T"
       },
-      "staged_day": {
-        "name": "Registr hodin – den"
+      "indoor_exchanger": {
+        "name": "Teplota vnitřního výměníku CH/T"
       },
-      "hour": {
-        "name": "Hodiny – hodina"
+      "hc_output": {
+        "name": "Výkon chlazení/topení"
       },
-      "staged_hour": {
-        "name": "Registr hodin – hodina"
-      },
-      "minute": {
-        "name": "Hodiny – minuta"
-      },
-      "staged_minute": {
-        "name": "Registr hodin – minuta"
-      },
-      "second": {
-        "name": "Hodiny – sekunda"
-      },
-      "staged_second": {
-        "name": "Registr hodin – sekunda"
+      "fault_log": {
+        "name": "Poslední hlášení poruchy"
       }
     },
     "number": {
       "demand": {
-        "name": "Registr požadavku větrání"
+        "name": "Požadovaný výkon větrání"
       },
       "co2_input": {
         "name": "Externí vstup CO₂"
@@ -176,6 +174,30 @@
       },
       "di3": {
         "name": "Digitální vstup 3"
+      },
+      "preheat": {
+        "name": "Aktivní předehřev"
+      },
+      "bypass": {
+        "name": "Aktivní bypass"
+      },
+      "filter_alert": {
+        "name": "Výměna filtrů"
+      },
+      "manual_mode": {
+        "name": "Manuální režim"
+      },
+      "running": {
+        "name": "Jednotka v provozu"
+      },
+      "boost": {
+        "name": "Intenzivní větrání"
+      },
+      "holiday": {
+        "name": "Režim dovolená"
+      },
+      "defrost": {
+        "name": "Rozmrazování"
       }
     },
     "button": {

@@ -14,6 +14,7 @@ class Simulator:
         self.online = True
         self.missing = set()
         self.writes = []
+        self.master_signal = asyncio.Event()
         self.drop_write = False
         self.ignore_write = False
         self.server = None
@@ -59,8 +60,14 @@ class Simulator:
                                 {address + i: v for i, v in enumerate(values)}
                             )
                         response = request[:5]
+                    elif fc == 6:
+                        if not self.ignore_write:
+                            self.holding[address] = count
+                        response = request
                     elif fc == 5:
                         self.coils[address] = bool(count)
+                        if address == 31 and count:
+                            self.master_signal.set()
                         if address == 0 and count:
                             date = datetime(*(self.holding[i] for i in range(100, 106)))
                             self.inputs.update(

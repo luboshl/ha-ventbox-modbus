@@ -7,6 +7,9 @@ from time import monotonic
 from pymodbus.client import AsyncModbusTcpClient
 from pymodbus.exceptions import ModbusException
 
+MASTER_RTU_COIL = 31
+VENTILATION_DEMAND_REGISTER = 106
+
 
 class ProtocolError(Exception):
     """Communication failed or the device returned an unexpected response."""
@@ -33,6 +36,9 @@ class Ventbox:
             )
         except (OSError, ModbusException, TimeoutError) as exc:
             self.client.close()
+            # pymodbus can wrap task cancellation as a transport error.
+            if asyncio.current_task().cancelling():
+                raise asyncio.CancelledError from exc
             raise ProtocolError(str(exc)) from exc
         if reply.isError():
             if getattr(reply, "exception_code", None) in (1, 2):
@@ -82,12 +88,13 @@ class Ventbox:
                 raise ProtocolError("Unexpected Ventbox serial number")
             result = {("ir", 100): int(expected)}
             for table, start, count in (
-                ("ir", 110, 25),
+                ("ir", 110, 18),
+                ("ir", 134, 1),
                 ("ir", 170, 2),
                 ("ir", 173, 3),
-                ("hr", 100, 11),
+                ("hr", 106, 5),
                 ("co", 0, 3),
-                ("co", 31, 1),
+                ("co", MASTER_RTU_COIL, 1),
             ):
                 await self.group(result, table, start, count)
             return result
@@ -102,6 +109,14 @@ class Ventbox:
         if reply.address != address or reply.count != len(values):
             raise ProtocolError("Unexpected register acknowledgement")
         if await self.read("hr", address, len(values)) != values:
+            raise ProtocolError("Register readback mismatch")
+
+    async def set_ventilation_demand(self, value):
+        address = VENTILATION_DEMAND_REGISTER
+        reply = await self.request("write_register", address, value=value)
+        if reply.address != address or reply.registers != [value]:
+            raise ProtocolError("Unexpected register acknowledgement")
+        if await self.read("hr", address, 1) != [value]:
             raise ProtocolError("Register readback mismatch")
 
     async def pulse(self, address):
