@@ -1,6 +1,7 @@
 """Digital inputs and diagnostic coil states."""
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
+from homeassistant.const import EntityCategory
 
 from .entity import VentboxEntity
 from .protocol import MASTER_RTU_COIL
@@ -8,9 +9,11 @@ from .protocol import MASTER_RTU_COIL
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
-    entities = [Bit(coordinator, f"di{i + 1}", "ir", 173 + i) for i in range(3)]
+    entities: list[Bit] = [
+        DiagnosticBit(coordinator, f"di{i + 1}", "ir", 173 + i) for i in range(3)
+    ]
     entities.extend(
-        Bit(coordinator, key, "co", addr)
+        DiagnosticBit(coordinator, key, "co", addr)
         for addr, key in [
             (0, "clock_pulse"),
             (1, "restart_pulse"),
@@ -39,3 +42,7 @@ class Bit(VentboxEntity, BinarySensorEntity):
     @property
     def is_on(self):
         return self.raw in (1, "1")
+
+
+class DiagnosticBit(Bit):
+    _attr_entity_category = EntityCategory.DIAGNOSTIC

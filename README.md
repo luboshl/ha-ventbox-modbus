@@ -47,9 +47,21 @@ Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integrac
 
 **Modbus TCP** označuje čtení z registrů a cívek nebo zápis ovládacího příkazu. **Web (HTTP)** označuje čtení z místního webového rozhraní jednotky. M1 je přívodní ventilátor a M2 odtahový ventilátor. Jejich vlhkost, teplota a hmotnostní průtok jsou dostupné při zapnuté volbě motorů s konstantním průtokem.
 
+#### Ovládací prvky
+
 | Entita v Home Assistantu | Zdroj | Popis |
 | --- | --- | --- |
-| Výrobní číslo | Modbus TCP `(IR100)` | Výrobní číslo používané k identifikaci jednotky. |
+| Požadovaný výkon větrání | Modbus TCP `(HR106)` | Čtení a zápis požadovaného výkonu v %. |
+| Externí vstup CO₂ | Modbus TCP `(HR107)` | Čtení a zápis zadané koncentrace CO₂ v ppm. |
+| Externí vstup vlhkosti | Modbus TCP `(HR108)` | Čtení a zápis zadané relativní vlhkosti v %. |
+| Externí vstup TVOC | Modbus TCP `(HR109)` | Čtení a zápis zadané koncentrace TVOC v ppm. |
+| Externí vstup radonu | Modbus TCP `(HR110)` | Čtení a zápis zadané koncentrace radonu v Bq/m³. |
+| Přetlak M1 | Modbus TCP `(Cívka 2)` | Přepínač pro čtení a změnu stavu přetlaku M1. |
+
+#### Senzory
+
+| Entita v Home Assistantu | Zdroj | Popis |
+| --- | --- | --- |
 | Teplota te1 | Modbus TCP `(IR110)` | Teplota Te1 v °C. |
 | Teplota te1p | Modbus TCP `(IR111)` | Teplota Te1p v °C. |
 | Teplota te2 | Modbus TCP `(IR112)` | Teplota Te2 v °C. |
@@ -68,23 +80,6 @@ Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integrac
 | M2 teplota | Modbus TCP `(IR125)` | Teplota vzduchu v °C. |
 | M1 hmotnostní průtok | Modbus TCP `(IR126)` | Hmotnostní průtok v kg/h. |
 | M2 hmotnostní průtok | Modbus TCP `(IR127)` | Hmotnostní průtok v kg/h. |
-| Kód poruchy | Modbus TCP `(IR134)` | Číselný kód poruchy hlášený jednotkou. |
-| Analogový vstup 1 | Modbus TCP `(IR170)` | Napětí na vstupu AI1 ve V. |
-| Analogový vstup 2 | Modbus TCP `(IR171)` | Napětí na vstupu AI2 ve V. |
-| Digitální vstup 1 | Modbus TCP `(IR173)` | Stav vstupu DI1. |
-| Digitální vstup 2 | Modbus TCP `(IR174)` | Stav vstupu DI2. |
-| Digitální vstup 3 | Modbus TCP `(IR175)` | Stav vstupu DI3. |
-| Aktivní impulz nastavení času | Modbus TCP `(Cívka 0)` | Stav povelové cívky pro nastavení času. |
-| Aktivní impulz restartu | Modbus TCP `(Cívka 1)` | Stav povelové cívky pro restart. |
-| Signál MasterRTU | Modbus TCP `(Cívka 31)` | Stav signálu pro externí řízení. |
-| Požadovaný výkon větrání | Modbus TCP `(HR106)` | Čtení a zápis požadovaného výkonu v %. |
-| Externí vstup CO₂ | Modbus TCP `(HR107)` | Čtení a zápis zadané koncentrace CO₂ v ppm. |
-| Externí vstup vlhkosti | Modbus TCP `(HR108)` | Čtení a zápis zadané relativní vlhkosti v %. |
-| Externí vstup TVOC | Modbus TCP `(HR109)` | Čtení a zápis zadané koncentrace TVOC v ppm. |
-| Externí vstup radonu | Modbus TCP `(HR110)` | Čtení a zápis zadané koncentrace radonu v Bq/m³. |
-| Přetlak M1 | Modbus TCP `(Cívka 2)` | Přepínač pro čtení a změnu stavu přetlaku M1. |
-| Synchronizovat čas jednotky | Modbus TCP `(HR100–105, cívka 0, IR128–133)` | Tlačítko zapíše místní čas HA, odešle impulz a ověří čas jednotky zpětným čtením. |
-| Restartovat jednotku | Modbus TCP `(Cívka 1)` | Tlačítko odešle restartovací impulz. |
 | Aktivní předehřev | Web (HTTP) | Stav indikátoru předehřevu. |
 | Výkon předehřevu | Web (HTTP) | Výkon předehřevu v %. |
 | Aktivní bypass | Web (HTTP) | Stav indikátoru bypassu. |
@@ -100,6 +95,28 @@ Po zveřejnění integrace v hlavní větvi otevřete odkaz, stáhněte integrac
 | Teplota venkovního výměníku CH/T | Web (HTTP) | Teplota venkovního výměníku chlazení/topení v °C. |
 | Teplota vnitřního výměníku CH/T | Web (HTTP) | Teplota vnitřního výměníku chlazení/topení v °C. |
 | Výkon chlazení/topení | Web (HTTP) | Výkon chlazení nebo topení v %. |
+
+#### Nastavení
+
+| Entita v Home Assistantu | Zdroj | Popis |
+| --- | --- | --- |
+| Synchronizovat čas jednotky | Modbus TCP `(HR100–105, cívka 0, IR128–133)` | Tlačítko zapíše místní čas HA, odešle impulz a ověří čas jednotky zpětným čtením. |
+| Restartovat jednotku | Modbus TCP `(Cívka 1)` | Tlačítko odešle restartovací impulz. |
+
+#### Diagnostika
+
+| Entita v Home Assistantu | Zdroj | Popis |
+| --- | --- | --- |
+| Výrobní číslo | Modbus TCP `(IR100)` | Výrobní číslo používané k identifikaci jednotky. |
+| Kód poruchy | Modbus TCP `(IR134)` | Číselný kód poruchy hlášený jednotkou. |
+| Analogový vstup 1 | Modbus TCP `(IR170)` | Napětí na vstupu AI1 ve V. |
+| Analogový vstup 2 | Modbus TCP `(IR171)` | Napětí na vstupu AI2 ve V. |
+| Digitální vstup 1 | Modbus TCP `(IR173)` | Stav vstupu DI1. |
+| Digitální vstup 2 | Modbus TCP `(IR174)` | Stav vstupu DI2. |
+| Digitální vstup 3 | Modbus TCP `(IR175)` | Stav vstupu DI3. |
+| Aktivní impulz nastavení času | Modbus TCP `(Cívka 0)` | Stav povelové cívky pro nastavení času. |
+| Aktivní impulz restartu | Modbus TCP `(Cívka 1)` | Stav povelové cívky pro restart. |
+| Signál MasterRTU | Modbus TCP `(Cívka 31)` | Stav signálu pro externí řízení. |
 | Poslední hlášení poruchy | Web (HTTP) | Text aktivní nebo poslední zaznamenané poruchy. Atribut `history` obsahuje až osm záznamů. |
 
 ### Externí řízení výkonu

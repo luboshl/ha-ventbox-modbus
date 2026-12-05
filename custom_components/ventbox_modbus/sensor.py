@@ -3,6 +3,7 @@
 from math import isfinite
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
 
 from . import DOMAIN
@@ -49,10 +50,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
     airflow = entry.data["airflow"]
     entities = []
 
-    def add(address, key, unit=None, device_class=None, divisor=1):
-        entities.append(Reading(coordinator, key, address, unit, device_class, divisor))
+    def add(address, key, unit=None, device_class=None, divisor=1, *, category=None):
+        entities.append(
+            Reading(coordinator, key, address, unit, device_class, divisor, category)
+        )
 
-    add(100, "serial")
+    add(100, "serial", category=EntityCategory.DIAGNOSTIC)
     for address, key in enumerate(("te1", "te1p", "te2", "ti1", "ti2"), 110):
         add(address, key, "°C", "temperature", 10)
     add(115, "efficiency", "%")
@@ -71,8 +74,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
             add(122 + i, motor + "_rh", "%", "humidity")
             add(124 + i, motor + "_temp", "°C", "temperature", 10)
             add(126 + i, motor + "_mass", "kg/h")
-        add(170 + i, f"ai{i + 1}", "V", "voltage", 10)
-    add(134, "error_code")
+        add(170 + i, f"ai{i + 1}", "V", "voltage", 10, category=EntityCategory.DIAGNOSTIC)
+    add(134, "error_code", category=EntityCategory.DIAGNOSTIC)
     for key, page, field, unit, device_class in (
         ("preheat_output", "Info", "wProcPred", "%", None),
         ("filter_condition", "Info", "wFiltr", "%", None),
@@ -89,11 +92,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class Reading(VentboxEntity, SensorEntity):
-    def __init__(self, coordinator, key, address, unit, device_class, divisor):
+    def __init__(self, coordinator, key, address, unit, device_class, divisor, category):
         super().__init__(coordinator, key, "ir", address)
         self.divisor = divisor
         self._attr_native_unit_of_measurement = unit
         self._attr_device_class = device_class
+        self._attr_entity_category = category
         if unit:
             self._attr_state_class = SensorStateClass.MEASUREMENT
 
@@ -129,6 +133,8 @@ class WebReading(VentboxEntity, SensorEntity):
 
 
 class FaultLog(VentboxEntity, SensorEntity):
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
     @property
     def native_value(self):
         return self.raw or self.coordinator.data.get(("Infolog", "wDesc1")) or None

@@ -47,9 +47,21 @@ Once the integration is published on the main branch, open the link, download th
 
 **Modbus TCP** means the integration reads registers or coils or writes a control command. **Web (HTTP)** means it reads the unit's local web interface. M1 is the supply fan and M2 is the extract fan. Their humidity, temperature and mass flow readings are available when the constant-flow motor option is enabled.
 
+#### Controls
+
 | Home Assistant entity | Source | Description |
 | --- | --- | --- |
-| Serial number | Modbus TCP `(IR100)` | Serial number used to identify the unit. |
+| Target ventilation level | Modbus TCP `(HR106)` | Reads and writes the requested ventilation level in %. |
+| External CO₂ input | Modbus TCP `(HR107)` | Reads and writes the supplied CO₂ concentration in ppm. |
+| External humidity input | Modbus TCP `(HR108)` | Reads and writes the supplied relative humidity in %. |
+| External TVOC input | Modbus TCP `(HR109)` | Reads and writes the supplied TVOC concentration in ppm. |
+| External radon input | Modbus TCP `(HR110)` | Reads and writes the supplied radon concentration in Bq/m³. |
+| M1 overpressure | Modbus TCP `(Coil 2)` | Switch that reads and changes the M1 overpressure state. |
+
+#### Sensors
+
+| Home Assistant entity | Source | Description |
+| --- | --- | --- |
 | Temperature te1 | Modbus TCP `(IR110)` | Te1 temperature in °C. |
 | Temperature te1p | Modbus TCP `(IR111)` | Te1p temperature in °C. |
 | Temperature te2 | Modbus TCP `(IR112)` | Te2 temperature in °C. |
@@ -68,23 +80,6 @@ Once the integration is published on the main branch, open the link, download th
 | M2 temperature | Modbus TCP `(IR125)` | Air temperature in °C. |
 | M1 mass flow | Modbus TCP `(IR126)` | Mass flow in kg/h. |
 | M2 mass flow | Modbus TCP `(IR127)` | Mass flow in kg/h. |
-| Fault code | Modbus TCP `(IR134)` | Numeric fault code reported by the unit. |
-| Analog input 1 | Modbus TCP `(IR170)` | Voltage at input AI1 in V. |
-| Analog input 2 | Modbus TCP `(IR171)` | Voltage at input AI2 in V. |
-| Digital input 1 | Modbus TCP `(IR173)` | State of input DI1. |
-| Digital input 2 | Modbus TCP `(IR174)` | State of input DI2. |
-| Digital input 3 | Modbus TCP `(IR175)` | State of input DI3. |
-| Clock command active | Modbus TCP `(Coil 0)` | State of the clock-setting command coil. |
-| Restart command active | Modbus TCP `(Coil 1)` | State of the restart command coil. |
-| MasterRTU signal | Modbus TCP `(Coil 31)` | State of the external control signal. |
-| Target ventilation level | Modbus TCP `(HR106)` | Reads and writes the requested ventilation level in %. |
-| External CO₂ input | Modbus TCP `(HR107)` | Reads and writes the supplied CO₂ concentration in ppm. |
-| External humidity input | Modbus TCP `(HR108)` | Reads and writes the supplied relative humidity in %. |
-| External TVOC input | Modbus TCP `(HR109)` | Reads and writes the supplied TVOC concentration in ppm. |
-| External radon input | Modbus TCP `(HR110)` | Reads and writes the supplied radon concentration in Bq/m³. |
-| M1 overpressure | Modbus TCP `(Coil 2)` | Switch that reads and changes the M1 overpressure state. |
-| Synchronize unit clock | Modbus TCP `(HR100–105, coil 0, IR128–133)` | Button that writes the local Home Assistant time, sends a pulse and reads the unit clock back to verify it. |
-| Restart unit | Modbus TCP `(Coil 1)` | Button that sends a restart pulse. |
 | Preheat active | Web (HTTP) | State of the preheat indicator. |
 | Preheat output | Web (HTTP) | Preheat output in %. |
 | Bypass active | Web (HTTP) | State of the bypass indicator. |
@@ -100,6 +95,28 @@ Once the integration is published on the main branch, open the link, download th
 | Heating/cooling outdoor exchanger temperature | Web (HTTP) | Outdoor heating/cooling exchanger temperature in °C. |
 | Heating/cooling indoor exchanger temperature | Web (HTTP) | Indoor heating/cooling exchanger temperature in °C. |
 | Heating/cooling output | Web (HTTP) | Heating or cooling output in %. |
+
+#### Configuration
+
+| Home Assistant entity | Source | Description |
+| --- | --- | --- |
+| Synchronize unit clock | Modbus TCP `(HR100–105, coil 0, IR128–133)` | Button that writes the local Home Assistant time, sends a pulse and reads the unit clock back to verify it. |
+| Restart unit | Modbus TCP `(Coil 1)` | Button that sends a restart pulse. |
+
+#### Diagnostic
+
+| Home Assistant entity | Source | Description |
+| --- | --- | --- |
+| Serial number | Modbus TCP `(IR100)` | Serial number used to identify the unit. |
+| Fault code | Modbus TCP `(IR134)` | Numeric fault code reported by the unit. |
+| Analog input 1 | Modbus TCP `(IR170)` | Voltage at input AI1 in V. |
+| Analog input 2 | Modbus TCP `(IR171)` | Voltage at input AI2 in V. |
+| Digital input 1 | Modbus TCP `(IR173)` | State of input DI1. |
+| Digital input 2 | Modbus TCP `(IR174)` | State of input DI2. |
+| Digital input 3 | Modbus TCP `(IR175)` | State of input DI3. |
+| Clock command active | Modbus TCP `(Coil 0)` | State of the clock-setting command coil. |
+| Restart command active | Modbus TCP `(Coil 1)` | State of the restart command coil. |
+| MasterRTU signal | Modbus TCP `(Coil 31)` | State of the external control signal. |
 | Latest fault message | Web (HTTP) | Text of the active or most recently recorded fault. The `history` attribute contains up to eight entries. |
 
 ### External ventilation control

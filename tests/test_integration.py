@@ -14,6 +14,7 @@ import probatio
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 from homeassistant import bootstrap
+from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import config_validation as cv
@@ -87,6 +88,31 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.entry = result["result"]
         await self.hass.async_block_till_done()
         self.assertEqual(self.entry.state.value, "loaded")
+
+    async def test_device_entity_categories(self):
+        await self.setup_unit()
+        registry = er.async_get(self.hass)
+        expected = {
+            EntityCategory.CONFIG: {"button": ("sync_clock", "restart")},
+            EntityCategory.DIAGNOSTIC: {
+                "sensor": ("serial", "error_code", "fault_log", "ai1", "ai2"),
+                "binary_sensor": (
+                    "di1", "di2", "di3", "clock_pulse", "restart_pulse", "master"
+                ),
+            },
+            None: {
+                "number": ("demand", "co2_input", "rh_input", "tvoc_input", "radon_input"),
+                "switch": ("overpressure",),
+                "sensor": ("output", "m1_speed", "m2_power", "filter_condition"),
+                "binary_sensor": ("bypass", "filter_alert", "defrost"),
+            },
+        }
+        for category, platforms in expected.items():
+            for platform, keys in platforms.items():
+                for key in keys:
+                    with self.subTest(platform=platform, key=key):
+                        entity = registry.async_get(self.entity_id((platform, key)))
+                        self.assertEqual(entity.entity_category, category)
 
     async def test_entity_id_uses_device_without_area(self):
         # Introduce the demand register only after the device has an area.

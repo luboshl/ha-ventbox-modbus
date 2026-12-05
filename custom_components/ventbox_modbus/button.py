@@ -1,6 +1,7 @@
 """Explicit one-shot commands."""
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
 from homeassistant.util import dt as dt_util
 
 from .entity import VentboxEntity
@@ -16,6 +17,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class Command(VentboxEntity, ButtonEntity):
+    _attr_entity_category = EntityCategory.CONFIG
+
     async def async_press(self):
         if self.address == 1:
             await self.command(lambda device: device.pulse(1))
