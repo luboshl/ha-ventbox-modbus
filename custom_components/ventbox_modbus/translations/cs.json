@@ -1,0 +1,212 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "data": {
+          "host": "IP adresa",
+          "port": "Port",
+          "unit_id": "Modbus Slave ID",
+          "airflow": "Motory s konstantním průtokem (výkon v m³/h)",
+          "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
+        },
+        "data_description": {
+          "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
+          "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
+        },
+        "title": "Připojení k jednotce Ventbox"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "IP adresa",
+          "port": "Port",
+          "unit_id": "Modbus Slave ID",
+          "airflow": "Motory s konstantním průtokem (výkon v m³/h)",
+          "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
+        },
+        "data_description": {
+          "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
+          "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
+        },
+        "title": "Změnit připojení"
+      }
+    },
+    "error": {
+      "invalid_host": "Zadejte platnou IP adresu.",
+      "invalid_unit_id": "Zadejte celé číslo od 1 do 247.",
+      "cannot_connect": "Výrobní číslo jednotky se nepodařilo načíst."
+    },
+    "abort": {
+      "already_configured": "Tato jednotka již byla přidána.",
+      "wrong_device": "Výrobní číslo patří jiné jednotce.",
+      "reconfigure_successful": "Připojení bylo aktualizováno."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "serial": {
+        "name": "Výrobní číslo"
+      },
+      "efficiency": {
+        "name": "Účinnost"
+      },
+      "power": {
+        "name": "Elektrický příkon"
+      },
+      "output": {
+        "name": "Výkon větrání"
+      },
+      "error_code": {
+        "name": "Kód poruchy"
+      },
+      "te1": {
+        "name": "Teplota te1"
+      },
+      "te1p": {
+        "name": "Teplota te1p"
+      },
+      "te2": {
+        "name": "Teplota te2"
+      },
+      "ti1": {
+        "name": "Teplota ti1"
+      },
+      "ti2": {
+        "name": "Teplota ti2"
+      },
+      "m1_output": {
+        "name": "M1 výkon"
+      },
+      "m1_speed": {
+        "name": "M1 otáčky"
+      },
+      "m1_rh": {
+        "name": "M1 vlhkost"
+      },
+      "m1_temp": {
+        "name": "M1 teplota"
+      },
+      "m1_mass": {
+        "name": "M1 hmotnostní průtok"
+      },
+      "ai1": {
+        "name": "Analogový vstup 1"
+      },
+      "m2_output": {
+        "name": "M2 výkon"
+      },
+      "m2_speed": {
+        "name": "M2 otáčky"
+      },
+      "m2_rh": {
+        "name": "M2 vlhkost"
+      },
+      "m2_temp": {
+        "name": "M2 teplota"
+      },
+      "m2_mass": {
+        "name": "M2 hmotnostní průtok"
+      },
+      "ai2": {
+        "name": "Analogový vstup 2"
+      },
+      "preheat_output": {
+        "name": "Výkon předehřevu"
+      },
+      "filter_condition": {
+        "name": "Stav filtrů"
+      },
+      "m1_power": {
+        "name": "Příkon přívodního ventilátoru M1"
+      },
+      "m2_power": {
+        "name": "Příkon odtahového ventilátoru M2"
+      },
+      "outdoor_exchanger": {
+        "name": "Teplota venkovního výměníku CH/T"
+      },
+      "indoor_exchanger": {
+        "name": "Teplota vnitřního výměníku CH/T"
+      },
+      "hc_output": {
+        "name": "Výkon chlazení/topení"
+      },
+      "fault_log": {
+        "name": "Poslední hlášení poruchy"
+      }
+    },
+    "number": {
+      "demand": {
+        "name": "Požadovaný výkon větrání"
+      },
+      "co2_input": {
+        "name": "Externí vstup CO₂"
+      },
+      "rh_input": {
+        "name": "Externí vstup vlhkosti"
+      },
+      "tvoc_input": {
+        "name": "Externí vstup TVOC"
+      },
+      "radon_input": {
+        "name": "Externí vstup radonu"
+      }
+    },
+    "switch": {
+      "overpressure": {
+        "name": "Přetlak M1"
+      }
+    },
+    "binary_sensor": {
+      "master": {
+        "name": "Signál MasterRTU"
+      },
+      "clock_pulse": {
+        "name": "Aktivní impulz nastavení času"
+      },
+      "restart_pulse": {
+        "name": "Aktivní impulz restartu"
+      },
+      "di1": {
+        "name": "Digitální vstup 1"
+      },
+      "di2": {
+        "name": "Digitální vstup 2"
+      },
+      "di3": {
+        "name": "Digitální vstup 3"
+      },
+      "preheat": {
+        "name": "Aktivní předehřev"
+      },
+      "bypass": {
+        "name": "Aktivní bypass"
+      },
+      "filter_alert": {
+        "name": "Výměna filtrů"
+      },
+      "manual_mode": {
+        "name": "Manuální režim"
+      },
+      "running": {
+        "name": "Jednotka v provozu"
+      },
+      "boost": {
+        "name": "Intenzivní větrání"
+      },
+      "holiday": {
+        "name": "Režim dovolená"
+      },
+      "defrost": {
+        "name": "Rozmrazování"
+      }
+    },
+    "button": {
+      "restart": {
+        "name": "Restartovat jednotku"
+      },
+      "sync_clock": {
+        "name": "Synchronizovat čas jednotky"
+      }
+    }
+  }
+}

@@ -1,0 +1,419 @@
+"""Exercise config flows, services and recovery in a real HA Core instance."""
+
+import asyncio
+import os
+import shutil
+import struct
+import tempfile
+import unittest
+from contextlib import ExitStack
+from pathlib import Path
+from unittest.mock import patch
+
+import probatio
+from aiohttp import web
+from aiohttp.test_utils import TestServer
+from homeassistant import bootstrap
+from homeassistant.const import EntityCategory
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.runner import RuntimeConfig
+from simulator import Simulator
+
+DOMAIN = "ventbox_modbus"
+
+
+class IntegrationTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        config = Path(self.tmp.name)
+        shutil.copytree(
+            Path(__file__).resolve().parents[1] / "custom_components",
+            config / "custom_components",
+        )
+        (config / "configuration.yaml").write_text("homeassistant:\n  time_zone: UTC\n")
+        # Core installs process-wide hooks once per interpreter in production.
+        with ExitStack() as hooks:
+            for name in ("block_async_io", "block_shared_serial"):
+                if module := getattr(bootstrap, name, None):
+                    hooks.enter_context(patch.object(module, "enable"))
+            self.hass = await bootstrap.async_setup_hass(
+                RuntimeConfig(str(config), skip_pip=True)
+            )
+        self.addAsyncCleanup(self.hass.async_stop)
+        await self.hass.async_start()
+        self.sim = Simulator()
+        port = await self.sim.start()
+        self.addCleanup(self.sim.server.close)
+        self.data = {"host": "127.0.0.1", "port": port, "unit_id": 3, "airflow": True}
+
+    async def flow(self, source="user", data=None, entry=None):
+        ctx = {"source": source}
+        if entry:
+            ctx["entry_id"] = entry.entry_id
+        flows = self.hass.config_entries.flow
+        result = await flows.async_init(DOMAIN, context=ctx)
+        return await flows.async_configure(result["flow_id"], data or self.data)
+
+    def entity_id(self, key):
+        registry = er.async_get(self.hass)
+        return registry.async_get_entity_id(
+            key[0], DOMAIN, f"{self.entry.unique_id}_{key[1]}"
+        )
+
+    def state(self, platform, key):
+        return self.hass.states.get(self.entity_id((platform, key))).state
+
+    def command_writes(self):
+        return [write for write in self.sim.writes if write != (5, 31)]
+
+    async def service(self, platform, action, key, **fields):
+        await self.hass.services.async_call(
+            platform,
+            action,
+            {
+                "entity_id": self.entity_id((platform, key)),
+                **fields,
+            },
+            blocking=True,
+        )
+
+    async def setup_unit(self):
+        result = await self.flow()
+        self.assertEqual(result["type"], "create_entry", result)
+        self.entry = result["result"]
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.entry.state.value, "loaded")
+
+    async def test_device_entity_categories(self):
+        await self.setup_unit()
+        registry = er.async_get(self.hass)
+        expected = {
+            EntityCategory.CONFIG: {"button": ("sync_clock", "restart")},
+            EntityCategory.DIAGNOSTIC: {
+                "sensor": ("serial", "error_code", "fault_log", "ai1", "ai2"),
+                "binary_sensor": (
+                    "di1", "di2", "di3", "clock_pulse", "restart_pulse", "master"
+                ),
+            },
+            None: {
+                "number": ("demand", "co2_input", "rh_input", "tvoc_input", "radon_input"),
+                "switch": ("overpressure",),
+                "sensor": ("output", "m1_speed", "m2_power", "filter_condition"),
+                "binary_sensor": ("bypass", "filter_alert", "defrost"),
+            },
+        }
+        for category, platforms in expected.items():
+            for platform, keys in platforms.items():
+                for key in keys:
+                    with self.subTest(platform=platform, key=key):
+                        entity = registry.async_get(self.entity_id((platform, key)))
+                        self.assertEqual(entity.entity_category, category)
+
+    async def test_entity_id_uses_device_without_area(self):
+        # Introduce the demand register only after the device has an area.
+        with patch(
+            "custom_components.ventbox_modbus.number.SETTINGS",
+            {107: ("co2_input", 400, 2000, "ppm")},
+        ):
+            await self.setup_unit()
+        registry = er.async_get(self.hass)
+        key = ("number", "demand")
+        self.assertIsNone(self.entity_id(key))
+        existing = self.entity_id(("number", "co2_input"))
+        device_id = registry.async_get(existing).device_id
+        area = ar.async_get(self.hass).async_get_or_create("Hallway")
+        dr.async_get(self.hass).async_update_device(
+            device_id, area_id=area.id, name_by_user="Ventbox Upstairs"
+        )
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        self.assertEqual(
+            self.entity_id(key), "number.ventbox_upstairs_target_ventilation_level"
+        )
+        self.assertEqual(self.entity_id(("number", "co2_input")), existing)
+        self.assertEqual(
+            registry.async_regenerate_entity_id(registry.async_get(existing)),
+            existing.replace("number.ventbox_", "number.ventbox_upstairs_"),
+        )
+
+    async def test_lifecycle(self):
+        form = await self.hass.config_entries.flow.async_init(
+            DOMAIN, context={"source": "user"}
+        )
+        self.assertEqual(form["type"], "form")
+        fields = probatio.to_field_list(
+            form["data_schema"], custom_serializer=cv.custom_serializer
+        )
+        self.assertNotIn("room_probes", {field["name"] for field in fields})
+        self.assertNotIn("radon_probes", {field["name"] for field in fields})
+        self.assertNotIn("external_control", {field["name"] for field in fields})
+        unit_id = next(field for field in fields if field["name"] == "unit_id")
+        self.assertEqual(unit_id["selector"]["number"]["mode"], "box")
+        invalid_unit_id = await self.flow(data={**self.data, "unit_id": 3.5})
+        self.assertEqual(invalid_unit_id["errors"]["unit_id"], "invalid_unit_id")
+        await self.setup_unit()
+        self.assertEqual(self.state("sensor", "te1"), "-2.3")
+        self.assertEqual(self.state("sensor", "m1_mass"), "0")
+        self.assertEqual((await self.flow())["reason"], "already_configured")
+        ids = self.entity_id(("sensor", "te1"))
+        self.sim.inputs[100] += 1
+        self.assertEqual(
+            (await self.flow("reconfigure", entry=self.entry))["reason"], "wrong_device"
+        )
+        self.sim.inputs[100] -= 1
+        result = await self.flow("reconfigure", {**self.data, "unit_id": 4}, self.entry)
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.entry.data["unit_id"], 4)
+        self.assertEqual(self.entity_id(("sensor", "te1")), ids)
+        coordinator = self.entry.runtime_data
+        self.sim.missing.add((4, 124))
+        await coordinator.async_refresh()
+        self.assertEqual(self.state("sensor", "m1_temp"), "unavailable")
+        self.assertEqual(self.state("sensor", "power"), "9")
+        self.sim.online = False
+        await coordinator.async_refresh()
+        self.assertEqual(self.state("sensor", "power"), "unavailable")
+        self.sim.online = True
+        self.sim.missing.clear()
+        self.sim.inputs[116] = 21
+        await coordinator.async_refresh()
+        self.assertEqual(self.state("sensor", "power"), "21")
+        self.assertEqual(self.state("sensor", "m1_temp"), "0.0")
+        self.assertEqual(self.command_writes(), [])
+
+    async def test_removed_clock_sensors(self):
+        await self.setup_unit()
+        registry = er.async_get(self.hass)
+        removed_keys = (
+            "year",
+            "month",
+            "day",
+            "hour",
+            "minute",
+            "second",
+            "staged_year",
+            "staged_month",
+            "staged_day",
+            "staged_hour",
+            "staged_minute",
+            "staged_second",
+        )
+        for key in removed_keys:
+            self.assertIsNone(self.entity_id(("sensor", key)))
+            registry.async_get_or_create(
+                "sensor",
+                DOMAIN,
+                f"{self.entry.unique_id}_{key}",
+                config_entry=self.entry,
+                suggested_object_id=f"renamed_clock_{key}",
+                disabled_by=er.RegistryEntryDisabler.USER,
+            )
+
+        self.assertTrue(
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+        )
+        for key in removed_keys:
+            self.assertIsNone(self.entity_id(("sensor", key)))
+        for table, addresses in (("ir", range(128, 134)), ("hr", range(100, 106))):
+            for address in addresses:
+                self.assertNotIn((table, address), self.entry.runtime_data.data)
+
+    async def test_commands(self):
+        await self.setup_unit()
+        for value in (10.5, 101):
+            with self.assertRaises((HomeAssistantError, ValueError)):
+                await self.service("number", "set_value", "demand", value=value)
+        self.assertEqual(self.command_writes(), [])
+        await self.service("number", "set_value", "demand", value=24)
+        self.assertEqual(self.sim.holding[106], 24)
+        self.assertEqual(self.command_writes(), [(6, 106)])
+        await self.service("number", "set_value", "co2_input", value=900)
+        self.assertEqual(self.sim.holding[107], 900)
+        self.assertEqual(self.command_writes()[-1], (16, 107))
+        await self.service("switch", "turn_on", "overpressure")
+        self.assertTrue(self.sim.coils[2])
+        await self.service("button", "press", "sync_clock")
+        self.assertFalse(self.sim.coils[0])
+        await self.service("button", "press", "restart")
+        self.sim.drop_write = True
+        with self.assertRaises(HomeAssistantError):
+            await self.service("button", "press", "restart")
+        self.sim.drop_write = False
+        self.sim.ignore_write = True
+        with self.assertRaises(HomeAssistantError):
+            await self.service("number", "set_value", "demand", value=33)
+        self.assertEqual(self.command_writes().count((5, 1)), 2)
+        writes = self.command_writes()
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        self.assertEqual(writes, self.command_writes())
+        self.assertEqual(self.state("number", "demand"), "24")
+
+    async def test_master_rtu_lifecycle(self):
+        interval = 0.05
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            await self.setup_unit()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.sim.master_signal.clear()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.assertTrue(self.sim.coils[31])
+
+            self.hass.config_entries.async_update_entry(
+                self.entry, data={**self.entry.data, "external_control": False}
+            )
+            self.assertTrue(
+                await self.hass.config_entries.async_reload(self.entry.entry_id)
+            )
+            self.sim.master_signal.clear()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.assertEqual(self.command_writes(), [])
+
+            self.assertTrue(
+                await self.hass.config_entries.async_unload(self.entry.entry_id)
+            )
+            writes = list(self.sim.writes)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+
+    async def test_web_preheat_and_reconfigure(self):
+        requests = []
+        payload = {"wwwpred": "1", "wAM": "0", "wFiltr": "1"}
+        pages = {
+            "/readTitVerIndex": {"oVersion": "V2.500"},
+            "/readDataIndex": payload,
+            "/readDataInfo": {"wProcPred": " 0", "wFiltr": "42"},
+            "/readDataInfohc": {"wTempOut": "-3.5", "wTempExch": "0", "wCPower": "0"},
+            "/readDataInfolog": {"wActErr": "", "wNum1": "4", "wDesc1": "Motor fault"},
+        }
+
+        async def handler(request):
+            requests.append(request.path)
+            if request.path not in pages:
+                raise web.HTTPNotFound()
+            return web.json_response(pages[request.path], content_type="text/html")
+
+        app = web.Application()
+        app.router.add_get("/{page}", handler)
+        async with TestServer(app) as server:
+            with patch("custom_components.ventbox_modbus.firmware.WEB_PORT", server.port):
+                await self.setup_unit()
+                self.assertEqual(self.state("binary_sensor", "preheat"), "on")
+                self.assertEqual(self.state("binary_sensor", "manual_mode"), "off")
+                self.assertEqual(self.state("binary_sensor", "filter_alert"), "on")
+                for key, expected in {
+                    "preheat_output": 0, "filter_condition": 42,
+                    "outdoor_exchanger": -3.5, "indoor_exchanger": 0, "hc_output": 0,
+                }.items():
+                    self.assertEqual(float(self.state("sensor", key)), expected)
+                self.assertEqual(self.state("sensor", "m1_power"), "unavailable")
+                self.assertEqual(self.state("sensor", "fault_log"), "Motor fault")
+                self.assertNotIn("/readDataInfosenz", requests)
+                self.assertNotIn("/readDataInforad", requests)
+                self.assertEqual(len(requests), len(set(requests)))
+                for value, expected in [("0", "off"), ("?", "unavailable"), (1, "on")]:
+                    payload["wwwpred"] = value
+                    await self.entry.runtime_data.async_refresh()
+                    self.assertEqual(self.state("binary_sensor", "preheat"), expected)
+                    self.assertEqual(self.state("sensor", "power"), "9")
+
+                requests.clear()
+                await self.flow("reconfigure", {**self.data, "read_web": False}, self.entry)
+                await self.hass.async_block_till_done()
+                await self.entry.runtime_data.async_refresh()
+                self.assertEqual(requests, [])
+                self.assertEqual(self.state("binary_sensor", "preheat"), "unavailable")
+                self.assertEqual(self.state("sensor", "power"), "9")
+
+    async def test_device_metadata(self):
+        self.sim.inputs[100] = 49
+        await self.setup_unit()
+        registry = dr.async_get(self.hass)
+        entities = er.async_get(self.hass)
+        serial_entity = self.entity_id(("sensor", "serial"))
+        device_id = entities.async_get(serial_entity).device_id
+        registry.async_update_device(device_id, serial_number="00049")
+
+        payload = '{"oVersion": "ver V2.500"}'
+
+        async def version(_request):
+            return web.Response(text=payload, content_type="text/html")
+
+        app = web.Application()
+        app.router.add_get("/readTitVerIndex", version)
+        async with TestServer(app) as server:
+            with patch(
+                "custom_components.ventbox_modbus.firmware.WEB_PORT", server.port
+            ):
+                self.assertTrue(
+                    await self.hass.config_entries.async_reload(self.entry.entry_id)
+                )
+                self.assertEqual(self.entity_id(("sensor", "serial")), serial_entity)
+                self.assertEqual(entities.async_get(serial_entity).device_id, device_id)
+                updated = registry.async_get(device_id)
+                self.assertEqual(updated.serial_number, "49")
+                self.assertEqual(updated.sw_version, "V2.500")
+                self.assertEqual(self.hass.states.get(serial_entity).state, "49")
+
+                payload = "<html>Unavailable</html>"
+                self.assertTrue(
+                    await self.hass.config_entries.async_reload(self.entry.entry_id)
+                )
+                self.assertEqual(registry.async_get(device_id).sw_version, "V2.500")
+                self.assertEqual(self.state("sensor", "te1"), "-2.3")
+
+    @unittest.skipUnless(
+        os.getenv("VENTBOX_TEST_HOST"), "optional read-only hardware test"
+    )
+    async def test_hardware(self):
+        online = True
+
+        async def relay(reader, writer):
+            remote = None
+            try:
+                source, remote = await asyncio.open_connection(
+                    os.environ["VENTBOX_TEST_HOST"], 502
+                )
+                while online:
+                    header = await reader.readexactly(7)
+                    size = struct.unpack(">H", header[4:6])[0] - 1
+                    payload = await reader.readexactly(size)
+                    if not online or payload[0] not in (1, 3, 4):
+                        break
+                    remote.write(header + payload)
+                    await remote.drain()
+                    header = await source.readexactly(7)
+                    response = await source.readexactly(
+                        struct.unpack(">H", header[4:6])[0] - 1
+                    )
+                    writer.write(header + response)
+                    await writer.drain()
+            except (asyncio.IncompleteReadError, OSError):
+                pass
+            finally:
+                if remote:
+                    remote.close()
+                writer.close()
+
+        relay_server = await asyncio.start_server(relay, "127.0.0.1", 0)
+        self.addCleanup(relay_server.close)
+        self.data.update(port=relay_server.sockets[0].getsockname()[1])
+        await self.setup_unit()
+        for platform, key in [
+            ("sensor", "serial"),
+            ("sensor", "te1"),
+            ("number", "demand"),
+        ]:
+            self.assertNotIn(self.state(platform, key), ("unavailable", "unknown"))
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        self.assertEqual(self.state("sensor", "serial"), self.entry.unique_id)
+        online = False
+        await self.entry.runtime_data.async_refresh()
+        self.assertEqual(self.state("sensor", "te1"), "unavailable")
+        online = True
+        await self.entry.runtime_data.async_refresh()
+        self.assertNotIn(self.state("sensor", "te1"), ("unavailable", "unknown"))

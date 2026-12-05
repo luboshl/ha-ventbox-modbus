@@ -1,0 +1,136 @@
+# Ventbox Modbus for Home Assistant
+
+[<img src="docs/flags/cz.svg" width="18" height="12" alt="" /> Česká verze](README.md)
+
+A local integration for VENTBOX heat recovery ventilation units over Modbus TCP.
+
+## Supported units and firmware
+
+The integration is developed and tested on a **VENTBOX 150 Thin** with firmware **2.500** and constant-flow motors. These models use the same Modbus interface and are expected to be compatible:
+
+- VENTBOX 150 Thin
+- VENTBOX 200 Thin
+- VENTBOX 300
+- VENTBOX 400
+- VENTBOX 800
+- VENTBOX 800 Public
+
+Available features vary by equipment. Some features remain unverified on the listed models.
+
+The latest firmware and unit documentation are available on the [manufacturer's download page](https://licon.cz/rekuperace/ke-stazeni).
+
+## Installation
+
+The minimum supported version is **Home Assistant 2026.10.0**. The integration requires pymodbus 3.13.1 or later. See the [test matrix](.github/workflows/validate.yml) for the Home Assistant versions covered by automated tests.
+
+<!-- hacs:hide -->
+[Open the repository in Marketplace or HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
+
+Once the integration is published on the main branch, open the link, download the integration and follow the restart instructions. To install manually from a pull request branch, copy the entire `custom_components/ventbox_modbus` directory to the same path in your Home Assistant configuration and restart Home Assistant.
+<!-- hacs:end -->
+
+## Connecting the unit
+
+1. In the unit's web interface, open the technician service settings (**Servisní nastavení technika**, `/servissetting`). Set **Ext. komunikace → TCP/IP** and find the unit ID under **MDB Slave ID**. To control ventilation output from Home Assistant, set the service mode to weekly (**Týdenní**) and select **Auto** on the unit's main screen. The [manufacturer's manual](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf) covers service settings and systems with sensors.
+2. In Home Assistant, go to **Settings → Devices & services → Add integration → Ventbox Modbus**. Enter the IP address, port (default **502**) and **Modbus unit ID** (default **3**). Enable **Constant-flow motors (output in m³/h)** if your unit has constant-flow motors. For 0–10 V motors, leave it off to display output as a percentage.
+3. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
+4. To change the connection settings or motor type, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
+
+## Measurements and controls
+
+- **Read additional data from the unit’s web interface** is enabled by default, including for existing installations. Use **Reconfigure** to change it. The integration normally updates web data every 30 seconds over local HTTP on port 80. At startup it also reads the firmware version from the web interface and shows it in the device information. Turning off this option stops all web requests. Missing web measurements appear as unavailable.
+- The integration reads Modbus data every 30 seconds.
+- You can supply values from another sensor to the external inputs through an automation.
+- If the connection drops, the entities become unavailable. The integration reads the state from the unit after reconnection, a Home Assistant restart or an integration reload. It does not replay previous commands automatically.
+
+### Entities and data sources
+
+**Modbus TCP** means the integration reads registers or coils or writes a control command. **Web (HTTP)** means it reads the unit's local web interface. M1 is the supply fan and M2 is the extract fan. Their humidity, temperature and mass flow readings are available when the constant-flow motor option is enabled.
+
+#### Controls
+
+| Home Assistant entity | Source | Description |
+| --- | --- | --- |
+| Target ventilation level | Modbus TCP `(HR106)` | Reads and writes the requested ventilation level in %. |
+| External CO₂ input | Modbus TCP `(HR107)` | Reads and writes the supplied CO₂ concentration in ppm. |
+| External humidity input | Modbus TCP `(HR108)` | Reads and writes the supplied relative humidity in %. |
+| External TVOC input | Modbus TCP `(HR109)` | Reads and writes the supplied TVOC concentration in ppm. |
+| External radon input | Modbus TCP `(HR110)` | Reads and writes the supplied radon concentration in Bq/m³. |
+| M1 overpressure | Modbus TCP `(Coil 2)` | Switch that reads and changes the M1 overpressure state. |
+
+#### Sensors
+
+| Home Assistant entity | Source | Description |
+| --- | --- | --- |
+| Temperature te1 | Modbus TCP `(IR110)` | Te1 temperature in °C. |
+| Temperature te1p | Modbus TCP `(IR111)` | Te1p temperature in °C. |
+| Temperature te2 | Modbus TCP `(IR112)` | Te2 temperature in °C. |
+| Temperature ti1 | Modbus TCP `(IR113)` | Ti1 temperature in °C. |
+| Temperature ti2 | Modbus TCP `(IR114)` | Ti2 temperature in °C. |
+| Efficiency | Modbus TCP `(IR115)` | Efficiency reported by the unit in %. |
+| Electrical power | Modbus TCP `(IR116)` | Total electrical power drawn by the unit in W. |
+| Ventilation output | Modbus TCP `(IR117)` | Actual ventilation output. |
+| M1 output | Modbus TCP `(IR118)` | Supply output. |
+| M2 output | Modbus TCP `(IR119)` | Extract output. |
+| M1 speed | Modbus TCP `(IR120)` | Supply fan speed in revolutions per minute. |
+| M2 speed | Modbus TCP `(IR121)` | Extract fan speed in revolutions per minute. |
+| M1 humidity | Modbus TCP `(IR122)` | Relative humidity in %. |
+| M2 humidity | Modbus TCP `(IR123)` | Relative humidity in %. |
+| M1 temperature | Modbus TCP `(IR124)` | Air temperature in °C. |
+| M2 temperature | Modbus TCP `(IR125)` | Air temperature in °C. |
+| M1 mass flow | Modbus TCP `(IR126)` | Mass flow in kg/h. |
+| M2 mass flow | Modbus TCP `(IR127)` | Mass flow in kg/h. |
+| Preheat active | Web (HTTP) | State of the preheat indicator. |
+| Preheat output | Web (HTTP) | Preheat output in %. |
+| Bypass active | Web (HTTP) | State of the bypass indicator. |
+| Filter loading | Web (HTTP) | Filter loading in %. A value of 0% means the filters are clean, and 100% means they need replacing. |
+| Filter replacement due | Web (HTTP) | State of the filter replacement warning. |
+| Manual mode | Web (HTTP) | Active when the unit is set to Manual. |
+| Unit running | Web (HTTP) | Whether the unit is on according to its web interface. |
+| Boost active | Web (HTTP) | State of boost ventilation mode. |
+| Holiday mode | Web (HTTP) | State of holiday mode. |
+| Defrost active | Web (HTTP) | State of the defrost indicator. |
+| Supply fan M1 power | Web (HTTP) | Electrical power drawn by the supply fan in W. |
+| Extract fan M2 power | Web (HTTP) | Electrical power drawn by the extract fan in W. |
+| Heating/cooling outdoor exchanger temperature | Web (HTTP) | Outdoor heating/cooling exchanger temperature in °C. |
+| Heating/cooling indoor exchanger temperature | Web (HTTP) | Indoor heating/cooling exchanger temperature in °C. |
+| Heating/cooling output | Web (HTTP) | Heating or cooling output in %. |
+
+#### Configuration
+
+| Home Assistant entity | Source | Description |
+| --- | --- | --- |
+| Synchronize unit clock | Modbus TCP `(HR100–105, coil 0, IR128–133)` | Button that writes the local Home Assistant time, sends a pulse and reads the unit clock back to verify it. |
+| Restart unit | Modbus TCP `(Coil 1)` | Button that sends a restart pulse. |
+
+#### Diagnostic
+
+| Home Assistant entity | Source | Description |
+| --- | --- | --- |
+| Serial number | Modbus TCP `(IR100)` | Serial number used to identify the unit. |
+| Fault code | Modbus TCP `(IR134)` | Numeric fault code reported by the unit. |
+| Analog input 1 | Modbus TCP `(IR170)` | Voltage at input AI1 in V. |
+| Analog input 2 | Modbus TCP `(IR171)` | Voltage at input AI2 in V. |
+| Digital input 1 | Modbus TCP `(IR173)` | State of input DI1. |
+| Digital input 2 | Modbus TCP `(IR174)` | State of input DI2. |
+| Digital input 3 | Modbus TCP `(IR175)` | State of input DI3. |
+| Clock command active | Modbus TCP `(Coil 0)` | State of the clock-setting command coil. |
+| Restart command active | Modbus TCP `(Coil 1)` | State of the restart command coil. |
+| MasterRTU signal | Modbus TCP `(Coil 31)` | State of the external control signal. |
+| Latest fault message | Web (HTTP) | Text of the active or most recently recorded fault. The `history` attribute contains up to eight entries. |
+
+### External ventilation control
+
+Once the integration loads, Home Assistant automatically writes the `MasterRTU` signal every five seconds. This also applies to existing installations after an update. In **Auto** mode the unit may immediately use the ventilation request it already has stored.
+
+Set the output as a percentage using **Target ventilation level**. Monitor the actual output with the **Ventilation output** sensor.
+
+Writing a ventilation request over Modbus TCP with the recurring signal was verified on a **VENTBOX 150 Thin running firmware 2.500**. The percentage is an input to the unit's controller. Actual airflow depends on operating conditions. If airflow is lower than expected, compare the airflow and speed of the **M1** supply fan and **M2** extract fan. [Manufacturer's guide to diagnosing low airflow](https://licon.cz/getFile/id%3A472787/type%3A/CZ_MN_VB_Uvedeni_do_provozu_Software.pdf#page=27)
+
+On a **VENTBOX running firmware 2.500**, switching to **Manual** handed control to the unit's local controls. Returning to **Auto** restored the stored external request. Disabling or removing the integration stops it from sending the signal.
+
+## Documentation
+
+- [Modbus V3 (2025) register reference](docs/MODBUS_V3_2025.md) — searchable transcription of the source workbook.
+- [Original MODBUS_V3_2025.xlsx from the manufacturer](docs/MODBUS_V3_2025.xlsx).
+- Report an issue: <https://github.com/luboshl/ha-ventbox-modbus/issues>
