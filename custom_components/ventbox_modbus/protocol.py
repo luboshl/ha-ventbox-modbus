@@ -1,6 +1,7 @@
 """Modbus TCP transport for the Ventbox V3 register map."""
 
 import asyncio
+from contextlib import asynccontextmanager
 from datetime import datetime
 from time import monotonic
 
@@ -26,11 +27,15 @@ class Ventbox:
         )
         self.unit_id = unit_id
         self.lock = lock
+        self._allow_reconnect = True
 
     async def request(self, method, address, **kwargs):
         try:
-            if not self.client.connected and not await self.client.connect():
-                raise ProtocolError("Connection failed")
+            if not self.client.connected:
+                if not self._allow_reconnect:
+                    raise ProtocolError("Connection to identified unit was lost")
+                if not await self.client.connect():
+                    raise ProtocolError("Connection failed")
             reply = await getattr(self.client, method)(
                 address, device_id=self.unit_id, **kwargs
             )
@@ -70,6 +75,18 @@ class Ventbox:
         (serial,) = await self.read("ir", 100, 1)
         return str(serial)
 
+    @asynccontextmanager
+    async def identified(self, expected):
+        """Keep a sequence of requests on the connection that supplied the serial."""
+        async with self.lock:
+            if await self.identify() != expected:
+                raise ProtocolError("Unexpected Ventbox serial number")
+            self._allow_reconnect = False
+            try:
+                yield
+            finally:
+                self._allow_reconnect = True
+
     async def group(self, result, table, start, count):
         try:
             values = await self.read(table, start, count)
@@ -83,9 +100,7 @@ class Ventbox:
             result[table, start + offset] = value
 
     async def snapshot(self, expected):
-        async with self.lock:
-            if await self.identify() != expected:
-                raise ProtocolError("Unexpected Ventbox serial number")
+        async with self.identified(expected):
             result = {("ir", 100): int(expected)}
             for table, start, count in (
                 ("ir", 110, 18),
@@ -123,9 +138,11 @@ class Ventbox:
         if (await self.read("co", address, 1))[0]:
             raise ProtocolError("Command coil is already active")
         await self.coil(address, True)
-        await asyncio.sleep(1)
-        if (await self.read("co", address, 1))[0]:
-            await self.coil(address, False)
+        try:
+            await asyncio.sleep(1)
+        finally:
+            if (await self.read("co", address, 1))[0]:
+                await self.coil(address, False)
 
     async def set_clock(self, value):
         start = monotonic()

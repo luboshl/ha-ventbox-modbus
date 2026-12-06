@@ -3,7 +3,7 @@
 from math import isfinite
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
-from homeassistant.const import EntityCategory
+from homeassistant.const import MAX_LENGTH_STATE_STATE, EntityCategory
 from homeassistant.helpers import entity_registry as er
 
 from . import DOMAIN
@@ -136,8 +136,19 @@ class FaultLog(VentboxEntity, SensorEntity):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
+    def raw(self):
+        active = super().raw
+        if isinstance(active, str) and active:
+            return active
+        latest = self.coordinator.data.get(("Infolog", "wDesc1"))
+        if isinstance(latest, str):
+            return latest
+        return active if isinstance(active, str) else None
+
+    @property
     def native_value(self):
-        return self.raw or self.coordinator.data.get(("Infolog", "wDesc1")) or None
+        message = self.raw
+        return message[:MAX_LENGTH_STATE_STATE] if message else None
 
     @property
     def extra_state_attributes(self):
@@ -145,7 +156,11 @@ class FaultLog(VentboxEntity, SensorEntity):
         history = []
         for slot in range(1, 9):
             description = data.get(("Infolog", f"wDesc{slot}"))
-            if description:
-                history.append({"number": data.get(("Infolog", f"wNum{slot}")),
-                                "description": description})
+            if isinstance(description, str) and description:
+                history.append(
+                    {
+                        "number": data.get(("Infolog", f"wNum{slot}")),
+                        "description": description,
+                    }
+                )
         return {"history": history}

@@ -51,9 +51,7 @@ class VentboxEntity(CoordinatorEntity):
     async def command(self, operation):
         device = self.coordinator.device
         try:
-            async with device.lock:
-                if await device.identify() != self.coordinator.config_entry.unique_id:
-                    raise ProtocolError("Unexpected Ventbox serial number")
+            async with device.identified(self.coordinator.config_entry.unique_id):
                 await operation(device)
         except ProtocolError as exc:
             raise HomeAssistantError(

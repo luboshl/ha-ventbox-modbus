@@ -43,7 +43,7 @@ In Home Assistant **2026.10**, [install through HACS](https://my.home-assistant.
 ## Measurements and controls
 
 - **Read additional data from the unit’s web interface** is enabled by default, including for existing installations. Use **Reconfigure** to change it. The integration normally updates web data every 30 seconds over local HTTP on port 80. At startup it also reads the firmware version from the web interface and shows it in the device information. Turning off this option stops all web requests. Missing web measurements appear as unavailable.
-- The integration reads Modbus data every 30 seconds.
+- Each web response is limited to 64 KiB. If a page exceeds this limit, its readings are unavailable for that refresh. Modbus readings continue to update every 30 seconds.
 - You can supply values from another sensor to the external inputs through an automation.
 - If the connection drops, the entities become unavailable. The integration reads the state from the unit after reconnection, a Home Assistant restart or an integration reload. It does not replay previous commands automatically.
 
@@ -121,11 +121,11 @@ In Home Assistant **2026.10**, [install through HACS](https://my.home-assistant.
 | Clock command active | Modbus TCP `(Coil 0)` | State of the clock-setting command coil. |
 | Restart command active | Modbus TCP `(Coil 1)` | State of the restart command coil. |
 | MasterRTU signal | Modbus TCP `(Coil 31)` | State of the external control signal. |
-| Latest fault message | Web (HTTP) | Text of the active or most recently recorded fault. The `history` attribute contains up to eight entries. |
+| Latest fault message | Web (HTTP) | The first 255 characters of the active fault, or of the latest recorded fault if the active message is empty or missing. The `history` attribute contains up to eight entries with their full descriptions. |
 
 ### External ventilation control
 
-Once the integration loads, Home Assistant automatically writes the `MasterRTU` signal every five seconds. This also applies to existing installations after an update. In **Auto** mode the unit may immediately use the ventilation request it already has stored.
+Once the integration loads, Home Assistant automatically writes the `MasterRTU` signal and waits five seconds before the next attempt. Slow Modbus requests can delay the next write beyond the nine-second maximum in the [register reference](docs/MODBUS_V3_2025.md#coils). This automatic control also applies to existing installations after an update. In **Auto** mode the unit may immediately use the ventilation request it already has stored.
 
 Set the output as a percentage using **Target ventilation level**. Monitor the actual output with the **Ventilation output** sensor.
 

@@ -14,7 +14,7 @@ import probatio
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 from homeassistant import bootstrap
-from homeassistant.const import EntityCategory
+from homeassistant.const import MAX_LENGTH_STATE_STATE, EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import config_validation as cv
@@ -280,6 +280,45 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(interval * 3)
             self.assertEqual(self.sim.writes, writes)
 
+    async def test_commands_require_the_identified_connection(self):
+        await self.setup_unit()
+        device = self.entry.runtime_data.device
+        from custom_components.ventbox_modbus.protocol import ProtocolError
+
+        async with device.identified(self.entry.unique_id):
+            device.client.close()
+            with self.assertRaises(ProtocolError):
+                await device.set_ventilation_demand(24)
+        self.assertEqual(self.command_writes(), [])
+
+        self.sim.inputs[100] += 1
+        with self.assertRaises(HomeAssistantError):
+            await self.service("number", "set_value", "demand", value=24)
+        self.assertEqual(self.command_writes(), [])
+        self.sim.inputs[100] -= 1
+        await self.entry.runtime_data.async_refresh()
+        await self.service("number", "set_value", "demand", value=24)
+        self.assertEqual(self.command_writes(), [(6, 106)])
+
+    async def test_cancel_during_clock_pulse(self):
+        await self.setup_unit()
+        device = self.entry.runtime_data.device
+        acknowledged = asyncio.Event()
+        coil = device.coil
+
+        async def record_coil(address, value):
+            await coil(address, value)
+            if address == 0 and value:
+                acknowledged.set()
+
+        with patch.object(device, "coil", record_coil):
+            task = asyncio.create_task(self.service("button", "press", "sync_clock"))
+            await asyncio.wait_for(acknowledged.wait(), timeout=5)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+        self.assertFalse(self.sim.coils[0])
+
     async def test_web_preheat_and_reconfigure(self):
         requests = []
         payload = {"wwwpred": "1", "wAM": "0", "wFiltr": "1"}
@@ -328,6 +367,49 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(requests, [])
                 self.assertEqual(self.state("binary_sensor", "preheat"), "unavailable")
                 self.assertEqual(self.state("sensor", "power"), "9")
+
+    async def test_web_response_limit_and_fault_history(self):
+        long_message = "A" * (MAX_LENGTH_STATE_STATE + 1)
+        fault_log = {"wDesc1": long_message}
+        index_body = b'{"wwwpred":"1"}'
+        limit = 512
+
+        async def handler(request):
+            if request.path == "/readDataInfolog":
+                return web.json_response(fault_log)
+            if request.path == "/readDataIndex":
+                response = web.StreamResponse()
+                await response.prepare(request)
+                await response.write(index_body)
+                await response.write_eof()
+                return response
+            raise web.HTTPNotFound()
+
+        app = web.Application()
+        app.router.add_get("/{page}", handler)
+        async with TestServer(app) as server:
+            with patch.multiple(
+                "custom_components.ventbox_modbus.firmware",
+                WEB_PORT=server.port,
+                MAX_WEB_RESPONSE_BYTES=limit,
+            ):
+                index_body = index_body.ljust(limit)
+                await self.setup_unit()
+                self.assertEqual(self.state("binary_sensor", "preheat"), "on")
+                state = self.hass.states.get(self.entity_id(("sensor", "fault_log")))
+                self.assertEqual(state.state, long_message[:MAX_LENGTH_STATE_STATE])
+                self.assertEqual(state.attributes["history"][0]["description"], long_message)
+
+                index_body += b" "
+                await self.entry.runtime_data.async_refresh()
+                self.assertEqual(self.state("binary_sensor", "preheat"), "unavailable")
+                self.assertEqual(self.state("sensor", "power"), "9")
+
+                index_body = b'{"wwwpred":"0"}'
+                fault_log["wActErr"] = "Active fault"
+                await self.entry.runtime_data.async_refresh()
+                self.assertEqual(self.state("binary_sensor", "preheat"), "off")
+                self.assertEqual(self.state("sensor", "fault_log"), "Active fault")
 
     async def test_device_metadata(self):
         self.sim.inputs[100] = 49
