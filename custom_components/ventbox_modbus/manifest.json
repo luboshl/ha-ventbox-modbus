@@ -1,6 +1,7 @@
 {
   "domain": "ventbox_modbus",
   "name": "Ventbox Modbus",
+  "after_dependencies": ["frontend", "http"],
   "categories": [
     "climate.fans_ventilation"
   ],
