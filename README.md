@@ -82,11 +82,11 @@ Vyžaduje **Home Assistant 2026.11 nebo novější**.
 
 | Entita v Home Assistantu | Zdroj | Popis |
 | --- | --- | --- |
-| Teplota te1 | Modbus TCP `(IR110)` | Teplota venkovního vzduchu na vstupu do jednotky před předehřevem v °C. |
-| Teplota te1p | Modbus TCP `(IR111)` | Teplota čerstvého vzduchu za předehřevem před vstupem do výměníku v °C. |
-| Teplota te2 | Modbus TCP `(IR112)` | Teplota čerstvého vzduchu na výstupu z jednotky do místností v °C. |
-| Teplota ti1 | Modbus TCP `(IR113)` | Teplota vzduchu odsávaného z místností na vstupu do jednotky v °C. |
-| Teplota ti2 | Modbus TCP `(IR114)` | Teplota odpadního vzduchu vyfukovaného z jednotky ven v °C. |
+| Teplota Te1 | Modbus TCP `(IR110)` | Teplota venkovního vzduchu na vstupu do jednotky před předehřevem v °C. |
+| Teplota Te1p | Modbus TCP `(IR111)` | Teplota čerstvého vzduchu za předehřevem před vstupem do výměníku v °C. |
+| Teplota Te2 | Modbus TCP `(IR112)` | Teplota čerstvého vzduchu na výstupu z jednotky do místností v °C. |
+| Teplota Ti1 | Modbus TCP `(IR113)` | Teplota vzduchu odsávaného z místností na vstupu do jednotky v °C. |
+| Teplota Ti2 | Modbus TCP `(IR114)` | Teplota odpadního vzduchu vyfukovaného z jednotky ven v °C. |
 | Účinnost | Modbus TCP `(IR115)` | Účinnost hlášená jednotkou v %. |
 | Elektrický příkon | Modbus TCP `(IR116)` | Celkový elektrický příkon jednotky ve W. |
 | Výkon větrání | Modbus TCP `(IR117)` | Skutečný výkon větrání. |

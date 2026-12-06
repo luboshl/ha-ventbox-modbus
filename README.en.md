@@ -84,11 +84,11 @@ The card border and background follow the Home Assistant theme.
 
 | Home Assistant entity | Source | Description |
 | --- | --- | --- |
-| Temperature te1 | Modbus TCP `(IR110)` | Outdoor air temperature at the unit inlet before preheating, in °C. |
-| Temperature te1p | Modbus TCP `(IR111)` | Fresh air temperature after the preheater and before the heat exchanger, in °C. |
-| Temperature te2 | Modbus TCP `(IR112)` | Supply air temperature as it leaves the unit for the rooms, in °C. |
-| Temperature ti1 | Modbus TCP `(IR113)` | Extract air temperature as it enters the unit from the rooms, in °C. |
-| Temperature ti2 | Modbus TCP `(IR114)` | Exhaust air temperature as it leaves the unit for the outdoors, in °C. |
+| Temperature Te1 | Modbus TCP `(IR110)` | Outdoor air temperature at the unit inlet before preheating, in °C. |
+| Temperature Te1p | Modbus TCP `(IR111)` | Fresh air temperature after the preheater and before the heat exchanger, in °C. |
+| Temperature Te2 | Modbus TCP `(IR112)` | Supply air temperature as it leaves the unit for the rooms, in °C. |
+| Temperature Ti1 | Modbus TCP `(IR113)` | Extract air temperature as it enters the unit from the rooms, in °C. |
+| Temperature Ti2 | Modbus TCP `(IR114)` | Exhaust air temperature as it leaves the unit for the outdoors, in °C. |
 | Efficiency | Modbus TCP `(IR115)` | Efficiency reported by the unit in %. |
 | Electrical power | Modbus TCP `(IR116)` | Total electrical power drawn by the unit in W. |
 | Ventilation output | Modbus TCP `(IR117)` | Actual ventilation output. |

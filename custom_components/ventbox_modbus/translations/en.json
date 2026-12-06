@@ -59,19 +59,19 @@
         "name": "Fault code"
       },
       "te1": {
-        "name": "Temperature te1"
+        "name": "Temperature Te1"
       },
       "te1p": {
-        "name": "Temperature te1p"
+        "name": "Temperature Te1p"
       },
       "te2": {
-        "name": "Temperature te2"
+        "name": "Temperature Te2"
       },
       "ti1": {
-        "name": "Temperature ti1"
+        "name": "Temperature Ti1"
       },
       "ti2": {
-        "name": "Temperature ti2"
+        "name": "Temperature Ti2"
       },
       "m1_output": {
         "name": "M1 output"
