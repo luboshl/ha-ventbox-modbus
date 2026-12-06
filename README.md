@@ -6,6 +6,8 @@ Integrace komunikuje s rekuperačními jednotkami VENTBOX v místní síti pomoc
 
 > Pokud bude zájem, lze doplnit i podporu Modbus RTU přes RS-485.
 
+<img src="docs/dashboard-card-cz.png" width="300" alt="Karta Ventbox" />
+
 ## Podporované jednotky a firmware
 
 Integrace je vyvíjena a testována na jednotce **VENTBOX 150 Thin** s firmwarem **2.500** a motory s konstantním průtokem. Tyto modely používají stejné rozhraní Modbus a měly by být kompatibilní:
@@ -49,6 +51,11 @@ Vyžaduje **Home Assistant 2026.11 nebo novější**.
 3. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
 4. Pro změnu připojení nebo typu motorů otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
 
+## Karta na dashboard
+
+1. Po instalaci integrace a restartu Home Assistantu obnovte stránku v prohlížeči. Na dashboardu zvolte **Upravit dashboard → Přidat kartu**, přepněte na výběr podle karty a v části s komunitními kartami zvolte **Ventbox**.
+2. Vyberte zařízení Ventbox a kartu uložte. Pro další jednotku přidejte druhou kartu a vyberte její zařízení.
+
 ## Měření a ovládání
 
 - Volba **Načítat doplňující údaje z webového rozhraní jednotky** je ve výchozím stavu zapnutá i pro stávající instalace. Změníte ji přes **Znovu nakonfigurovat**. Webové údaje integrace obnovuje běžně každých 30 s přes místní HTTP na portu 80. Při spuštění načte z webu také verzi firmwaru a zobrazí ji v informacích o zařízení. Vypnutím volby se zastaví všechny webové dotazy. Chybějící webová měření se zobrazí jako nedostupná.
@@ -75,11 +82,11 @@ Vyžaduje **Home Assistant 2026.11 nebo novější**.
 
 | Entita v Home Assistantu | Zdroj | Popis |
 | --- | --- | --- |
-| Teplota te1 | Modbus TCP `(IR110)` | Teplota Te1 v °C. |
-| Teplota te1p | Modbus TCP `(IR111)` | Teplota Te1p v °C. |
-| Teplota te2 | Modbus TCP `(IR112)` | Teplota Te2 v °C. |
-| Teplota ti1 | Modbus TCP `(IR113)` | Teplota Ti1 v °C. |
-| Teplota ti2 | Modbus TCP `(IR114)` | Teplota Ti2 v °C. |
+| Teplota Te1 | Modbus TCP `(IR110)` | Teplota venkovního vzduchu na vstupu do jednotky před předehřevem v °C. |
+| Teplota Te1p | Modbus TCP `(IR111)` | Teplota čerstvého vzduchu za předehřevem před vstupem do výměníku v °C. |
+| Teplota Te2 | Modbus TCP `(IR112)` | Teplota čerstvého vzduchu na výstupu z jednotky do místností v °C. |
+| Teplota Ti1 | Modbus TCP `(IR113)` | Teplota vzduchu odsávaného z místností na vstupu do jednotky v °C. |
+| Teplota Ti2 | Modbus TCP `(IR114)` | Teplota odpadního vzduchu vyfukovaného z jednotky ven v °C. |
 | Účinnost | Modbus TCP `(IR115)` | Účinnost hlášená jednotkou v %. |
 | Elektrický příkon | Modbus TCP `(IR116)` | Celkový elektrický příkon jednotky ve W. |
 | Výkon větrání | Modbus TCP `(IR117)` | Skutečný výkon větrání. |

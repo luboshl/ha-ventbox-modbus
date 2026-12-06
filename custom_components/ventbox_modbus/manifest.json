@@ -1,6 +1,7 @@
 {
   "domain": "ventbox_modbus",
   "name": "Ventbox Modbus",
+  "after_dependencies": ["frontend", "http"],
   "categories": [
     "climate.fans_ventilation"
   ],
@@ -21,5 +22,5 @@
   "requirements": [
     "pymodbus>=3.13.1"
   ],
-  "version": "1.0.3"
+  "version": "1.1.0"
 }

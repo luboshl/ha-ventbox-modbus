@@ -59,19 +59,19 @@
         "name": "Kód poruchy"
       },
       "te1": {
-        "name": "Teplota te1"
+        "name": "Teplota Te1"
       },
       "te1p": {
-        "name": "Teplota te1p"
+        "name": "Teplota Te1p"
       },
       "te2": {
-        "name": "Teplota te2"
+        "name": "Teplota Te2"
       },
       "ti1": {
-        "name": "Teplota ti1"
+        "name": "Teplota Ti1"
       },
       "ti2": {
-        "name": "Teplota ti2"
+        "name": "Teplota Ti2"
       },
       "m1_output": {
         "name": "M1 výkon"

@@ -6,6 +6,8 @@ The integration communicates with VENTBOX heat recovery ventilation units on the
 
 > Support for Modbus RTU over RS-485 could be added if there is interest.
 
+<img src="docs/dashboard-card-en.png" width="300" alt="Ventbox card" />
+
 ## Supported units and firmware
 
 The integration is developed and tested on a **VENTBOX 150 Thin** with firmware **2.500** and constant-flow motors. These models use the same Modbus interface and are expected to be compatible:
@@ -49,6 +51,13 @@ Requires **Home Assistant 2026.11 or newer**.
 3. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
 4. To change the connection settings or motor type, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
 
+## Dashboard card
+
+The card border and background follow the Home Assistant theme.
+
+1. After installing the integration and restarting Home Assistant, refresh the browser page. On your dashboard, select **Edit dashboard → Add card → By card** and choose **Ventbox** under **Community cards**.
+2. Select your Ventbox device and save the card. To display another unit, add a second card and select its device.
+
 ## Measurements and controls
 
 - **Read additional data from the unit’s web interface** is enabled by default, including for existing installations. Use **Reconfigure** to change it. The integration normally updates web data every 30 seconds over local HTTP on port 80. At startup it also reads the firmware version from the web interface and shows it in the device information. Turning off this option stops all web requests. Missing web measurements appear as unavailable.
@@ -75,11 +84,11 @@ Requires **Home Assistant 2026.11 or newer**.
 
 | Home Assistant entity | Source | Description |
 | --- | --- | --- |
-| Temperature te1 | Modbus TCP `(IR110)` | Te1 temperature in °C. |
-| Temperature te1p | Modbus TCP `(IR111)` | Te1p temperature in °C. |
-| Temperature te2 | Modbus TCP `(IR112)` | Te2 temperature in °C. |
-| Temperature ti1 | Modbus TCP `(IR113)` | Ti1 temperature in °C. |
-| Temperature ti2 | Modbus TCP `(IR114)` | Ti2 temperature in °C. |
+| Temperature Te1 | Modbus TCP `(IR110)` | Outdoor air temperature at the unit inlet before preheating, in °C. |
+| Temperature Te1p | Modbus TCP `(IR111)` | Fresh air temperature after the preheater and before the heat exchanger, in °C. |
+| Temperature Te2 | Modbus TCP `(IR112)` | Supply air temperature as it leaves the unit for the rooms, in °C. |
+| Temperature Ti1 | Modbus TCP `(IR113)` | Extract air temperature as it enters the unit from the rooms, in °C. |
+| Temperature Ti2 | Modbus TCP `(IR114)` | Exhaust air temperature as it leaves the unit for the outdoors, in °C. |
 | Efficiency | Modbus TCP `(IR115)` | Efficiency reported by the unit in %. |
 | Electrical power | Modbus TCP `(IR116)` | Total electrical power drawn by the unit in W. |
 | Ventilation output | Modbus TCP `(IR117)` | Actual ventilation output. |

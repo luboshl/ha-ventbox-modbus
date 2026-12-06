@@ -2,16 +2,24 @@
 
 import asyncio
 from datetime import timedelta
+from hashlib import sha256
 import logging
+from pathlib import Path
 from weakref import WeakValueDictionary
 
+from homeassistant.components import frontend
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.setup import async_when_setup
 
 from .firmware import async_read_firmware, async_read_web_data
 from .protocol import MASTER_RTU_COIL, ProtocolError, Ventbox
 
 DOMAIN = "ventbox_modbus"
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+CARD_PATH = "/ventbox_modbus/frontend"
 MASTER_RTU_INTERVAL = 5
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [
@@ -21,6 +29,29 @@ PLATFORMS = [
     Platform.BUTTON,
     Platform.SWITCH,
 ]
+
+
+async def async_setup(hass, config):
+    """Make the dashboard card available once, across all configured units."""
+    async_when_setup(hass, "frontend", _async_register_card)
+    return True
+
+
+def _card_revision(directory):
+    digest = sha256()
+    for name in ("ventbox-card.js", "ventbox.webp"):
+        digest.update(sha256((directory / name).read_bytes()).digest())
+    return digest.hexdigest()[:16]
+
+
+async def _async_register_card(hass, _domain):
+    directory = Path(__file__).parent / "frontend"
+    revision = await hass.async_add_executor_job(_card_revision, directory)
+    path = f"{CARD_PATH}/{revision}"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(path, str(directory), True)]
+    )
+    frontend.add_extra_js_url(hass, f"{path}/ventbox-card.js")
 
 
 def client_for(hass, data):
