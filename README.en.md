@@ -2,7 +2,9 @@
 
 [<img src="docs/flags/cz.svg" width="18" height="12" alt="" /> Česká verze](README.md)
 
-A local integration for VENTBOX heat recovery ventilation units over Modbus TCP.
+The integration communicates with VENTBOX heat recovery ventilation units on the local network using Modbus TCP over Wi-Fi.
+
+> Support for Modbus RTU over RS-485 could be added if there is interest.
 
 ## Supported units and firmware
 

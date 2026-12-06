@@ -2,7 +2,9 @@
 
 [<img src="docs/flags/gb.svg" width="18" height="12" alt="" /> English version](README.en.md)
 
-Lokální integrace pro rekuperační jednotky VENTBOX přes Modbus TCP.
+Integrace komunikuje s rekuperačními jednotkami VENTBOX v místní síti pomocí Modbus TCP přes Wi-Fi.
+
+> Pokud bude zájem, lze doplnit i podporu Modbus RTU přes RS-485.
 
 ## Podporované jednotky a firmware
 
