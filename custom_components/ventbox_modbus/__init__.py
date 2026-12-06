@@ -58,9 +58,7 @@ class Coordinator(DataUpdateCoordinator):
         failed = False
         while True:
             try:
-                async with self.device.lock:
-                    if await self.device.identify() != self.config_entry.unique_id:
-                        raise ProtocolError("Unexpected Ventbox serial number")
+                async with self.device.identified(self.config_entry.unique_id):
                     await self.device.coil(MASTER_RTU_COIL, True)
             except ProtocolError as exc:
                 if not failed:

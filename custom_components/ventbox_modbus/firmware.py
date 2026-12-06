@@ -1,5 +1,6 @@
 """Read optional device data from the Ventbox web interface."""
 
+import json
 import re
 
 from aiohttp import ClientError, ClientTimeout
@@ -7,6 +8,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from yarl import URL
 
 WEB_PORT = 80
+MAX_WEB_RESPONSE_BYTES = 64 * 1024
 
 
 async def _async_read_json(hass, host, path):
@@ -18,11 +20,16 @@ async def _async_read_json(hass, host, path):
         ) as response:
             if response.status != 200:
                 return None
-            data = await response.json(content_type=None)
-    except (ClientError, OSError, ValueError):
+            body = bytearray()
+            async for chunk in response.content.iter_chunked(8192):
+                if len(body) + len(chunk) > MAX_WEB_RESPONSE_BYTES:
+                    return None
+                body.extend(chunk)
+            data = json.loads(body.decode(response.charset or "utf-8-sig"))
+    except (ClientError, OSError, ValueError, LookupError, RecursionError):
         return None
 
-    return data if isinstance(data, dict) else {}
+    return data if isinstance(data, dict) else None
 
 
 # Read each page once per refresh. Some devices serve one HTTP request at a time.

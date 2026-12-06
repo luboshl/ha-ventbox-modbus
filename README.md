@@ -43,7 +43,7 @@ V Home Assistantu **2026.10** použijte [instalaci přes HACS](https://my.home-a
 ## Měření a ovládání
 
 - Volba **Načítat doplňující údaje z webového rozhraní jednotky** je ve výchozím stavu zapnutá i pro stávající instalace. Změníte ji přes **Znovu nakonfigurovat**. Webové údaje integrace obnovuje běžně každých 30 s přes místní HTTP na portu 80. Při spuštění načte z webu také verzi firmwaru a zobrazí ji v informacích o zařízení. Vypnutím volby se zastaví všechny webové dotazy. Chybějící webová měření se zobrazí jako nedostupná.
-- Údaje z Modbusu se načítají každých 30 s.
+- Každá webová odpověď má limit 64 KiB. Pokud jej stránka překročí, její údaje budou do příštího načtení nedostupné. Údaje z Modbusu se dál načítají každých 30 s.
 - Externí vstupy lze plnit například hodnotami z jiného senzoru pomocí automatizace.
 - Při výpadku přejdou entity do stavu nedostupnosti. Po obnovení spojení, restartu HA i znovunačtení integrace se stav přečte z jednotky. Předchozí příkazy se automaticky neopakují.
 
@@ -121,11 +121,11 @@ V Home Assistantu **2026.10** použijte [instalaci přes HACS](https://my.home-a
 | Aktivní impulz nastavení času | Modbus TCP `(Cívka 0)` | Stav povelové cívky pro nastavení času. |
 | Aktivní impulz restartu | Modbus TCP `(Cívka 1)` | Stav povelové cívky pro restart. |
 | Signál MasterRTU | Modbus TCP `(Cívka 31)` | Stav signálu pro externí řízení. |
-| Poslední hlášení poruchy | Web (HTTP) | Text aktivní nebo poslední zaznamenané poruchy. Atribut `history` obsahuje až osm záznamů. |
+| Poslední hlášení poruchy | Web (HTTP) | Prvních 255 znaků aktivní poruchy. Pokud aktivní hlášení chybí nebo je prázdné, zobrazí se poslední zaznamenaná porucha. Atribut `history` obsahuje až osm záznamů s úplným popisem. |
 
 ### Externí řízení výkonu
 
-Po načtení integrace HA automaticky zapisuje signál `MasterRTU` každých 5 sekund. Platí to i pro stávající instalace po aktualizaci. V režimu **Auto** může jednotka hned použít požadavek na výkon, který už má uložený.
+Po načtení integrace HA automaticky zapisuje signál `MasterRTU` a před dalším pokusem čeká 5 sekund. Pomalé požadavky na Modbus mohou další zápis zpozdit i nad 9 sekund, které jako maximum uvádí [přehled registrů](docs/MODBUS_V3_2025.md#coils). Automatické ovládání platí i pro stávající instalace po aktualizaci. V režimu **Auto** může jednotka hned použít požadavek na výkon, který už má uložený.
 
 Výkon zadávejte v procentech přes entitu **Požadovaný výkon větrání**. Skutečný výkon sledujte na snímači **Výkon větrání**.
 
