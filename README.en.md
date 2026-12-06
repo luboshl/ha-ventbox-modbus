@@ -6,7 +6,7 @@ The integration communicates with VENTBOX heat recovery ventilation units on the
 
 > Support for Modbus RTU over RS-485 could be added if there is interest.
 
-![Ventbox card](docs/dashboard-card-en.png)
+<img src="docs/dashboard-card-en.png" width="300" alt="Ventbox card" />
 
 ## Supported units and firmware
 

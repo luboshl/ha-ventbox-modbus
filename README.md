@@ -6,7 +6,7 @@ Integrace komunikuje s rekuperačními jednotkami VENTBOX v místní síti pomoc
 
 > Pokud bude zájem, lze doplnit i podporu Modbus RTU přes RS-485.
 
-![Karta Ventbox](docs/dashboard-card-cz.png)
+<img src="docs/dashboard-card-cz.png" width="300" alt="Karta Ventbox" />
 
 ## Podporované jednotky a firmware
 
