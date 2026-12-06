@@ -21,9 +21,9 @@ Aktuální firmware a dokumentaci k jednotkám najdete na [stránce ke stažení
 
 ## Instalace
 
-### Marketplace
-
 Vyžaduje **Home Assistant 2026.11 nebo novější**.
+
+### Marketplace
 
 [![Otevřít repozitář Ventbox Modbus v Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
 

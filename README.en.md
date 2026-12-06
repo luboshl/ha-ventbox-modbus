@@ -21,9 +21,9 @@ The latest firmware and unit documentation are available on the [manufacturer's 
 
 ## Installation
 
-### Marketplace
-
 Requires **Home Assistant 2026.11 or newer**.
+
+### Marketplace
 
 [![Open the Ventbox Modbus Marketplace repository on My Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=luboshl&repository=ha-ventbox-modbus&category=integration)
 
