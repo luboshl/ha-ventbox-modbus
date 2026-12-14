@@ -6,10 +6,12 @@
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
+          "airflow_interval": "Interval čtení průtoku (s)",
           "airflow": "Motory s konstantním průtokem (výkon v m³/h)",
           "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
         },
         "data_description": {
+          "airflow_interval": "Každých 1–60 sekund se načte výkon větrání, výkon a otáčky obou ventilátorů. Výchozí interval je 5 sekund.",
           "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
           "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
         },
@@ -20,10 +22,12 @@
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
+          "airflow_interval": "Interval čtení průtoku (s)",
           "airflow": "Motory s konstantním průtokem (výkon v m³/h)",
           "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
         },
         "data_description": {
+          "airflow_interval": "Každých 1–60 sekund se načte výkon větrání, výkon a otáčky obou ventilátorů. Výchozí interval je 5 sekund.",
           "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
           "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
         },
@@ -33,6 +37,7 @@
     "error": {
       "invalid_host": "Zadejte platnou IP adresu.",
       "invalid_unit_id": "Zadejte celé číslo od 1 do 247.",
+      "invalid_airflow_interval": "Zadejte celé číslo od 1 do 60.",
       "cannot_connect": "Výrobní číslo jednotky se nepodařilo načíst."
     },
     "abort": {

@@ -154,6 +154,18 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("external_control", {field["name"] for field in fields})
         unit_id = next(field for field in fields if field["name"] == "unit_id")
         self.assertEqual(unit_id["selector"]["number"]["mode"], "box")
+        interval = next(
+            field for field in fields if field["name"] == "airflow_interval"
+        )
+        self.assertEqual(interval["default"], 5)
+        self.assertEqual(interval["selector"]["number"]["mode"], "box")
+        for value in (0, 61):
+            with self.assertRaises(probatio.Invalid):
+                form["data_schema"]({**self.data, "airflow_interval": value})
+        invalid = await self.flow(data={**self.data, "airflow_interval": 1.5})
+        self.assertEqual(
+            invalid["errors"]["airflow_interval"], "invalid_airflow_interval"
+        )
         invalid_unit_id = await self.flow(data={**self.data, "unit_id": 3.5})
         self.assertEqual(invalid_unit_id["errors"]["unit_id"], "invalid_unit_id")
         await self.setup_unit()
@@ -186,6 +198,83 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.state("sensor", "power"), "21")
         self.assertEqual(self.state("sensor", "m1_temp"), "0.0")
         self.assertEqual(self.command_writes(), [])
+
+    async def test_airflow_polling(self):
+        self.data.update(airflow_interval=1, airflow=False)
+        await self.setup_unit()
+        await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+        coordinator = self.entry.runtime_data
+        self.assertEqual(coordinator.update_interval.total_seconds(), 30)
+        self.assertEqual(coordinator.airflow.update_interval.total_seconds(), 1)
+        keys = ("output", "m1_output", "m2_output", "m1_speed", "m2_speed")
+        self.assertEqual([self.state("sensor", key) for key in keys], ["0"] * 5)
+        self.sim.reads.clear()
+        self.sim.inputs.update({address: address - 100 for address in range(116, 122)})
+        with patch("custom_components.ventbox_modbus.async_read_web_data") as web_read:
+            async with asyncio.timeout(3):
+                while self.state("sensor", "output") != "17":
+                    await asyncio.sleep(0.05)
+            web_read.assert_not_awaited()
+        self.assertEqual(
+            [self.state("sensor", key) for key in keys], ["17", "18", "19", "20", "21"]
+        )
+        self.assertEqual(self.state("sensor", "power"), "9")
+        self.assertEqual(self.sim.reads, [(4, 100, 1), (4, 117, 5)])
+        self.assertTrue(
+            await self.hass.config_entries.async_unload(self.entry.entry_id)
+        )
+        self.sim.reads.clear()
+        await asyncio.sleep(1.2)
+        self.assertEqual(self.sim.reads, [])
+
+    async def test_airflow_interval_reconfigure_and_legacy_entry(self):
+        await self.setup_unit()
+        self.assertEqual(self.entry.data["airflow_interval"], 5)
+        original_id = self.entity_id(("sensor", "output"))
+        legacy = dict(self.entry.data)
+        del legacy["airflow_interval"]
+        self.hass.config_entries.async_update_entry(self.entry, data=legacy)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        self.assertEqual(
+            self.entry.runtime_data.airflow.update_interval.total_seconds(), 5
+        )
+        result = await self.flow(
+            "reconfigure", {**self.data, "airflow_interval": 60}, self.entry
+        )
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        await self.hass.async_block_till_done()
+        self.assertEqual(self.entity_id(("sensor", "output")), original_id)
+        coordinator = self.entry.runtime_data
+        self.assertEqual(coordinator.airflow.update_interval.total_seconds(), 60)
+        self.sim.inputs.update({116: 22, 117: 42, 122: 45})
+        self.sim.reads.clear()
+        await coordinator.async_refresh()
+        self.assertEqual(self.state("sensor", "power"), "22")
+        self.assertEqual(self.state("sensor", "m1_rh"), "45")
+        self.assertEqual(self.state("sensor", "output"), "0")
+        for fc, address, count in self.sim.reads:
+            if fc == 4:
+                self.assertTrue(address + count <= 117 or address >= 122)
+        await self.service("number", "set_value", "demand", value=35)
+        self.assertEqual(self.state("sensor", "output"), "42")
+
+    async def test_airflow_recovery(self):
+        await self.setup_unit()
+        airflow = self.entry.runtime_data.airflow
+        self.sim.inputs[117] = 45
+        self.sim.missing.add((4, 120))
+        await airflow.async_refresh()
+        self.assertEqual(self.state("sensor", "output"), "45")
+        self.assertEqual(self.state("sensor", "m1_speed"), "unavailable")
+        self.sim.inputs[100] += 1
+        await airflow.async_refresh()
+        self.assertEqual(self.state("sensor", "output"), "unavailable")
+        self.assertEqual(self.state("sensor", "power"), "9")
+        self.sim.inputs[100] -= 1
+        self.sim.missing.clear()
+        await airflow.async_refresh()
+        self.assertEqual(self.state("sensor", "output"), "45")
+        self.assertEqual(self.state("sensor", "m1_speed"), "0")
 
     async def test_removed_clock_sensors(self):
         await self.setup_unit()
@@ -488,6 +577,9 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         for platform, key in [
             ("sensor", "serial"),
             ("sensor", "te1"),
+            ("sensor", "output"),
+            ("sensor", "m1_speed"),
+            ("sensor", "m2_speed"),
             ("number", "demand"),
         ]:
             self.assertNotIn(self.state(platform, key), ("unavailable", "unknown"))

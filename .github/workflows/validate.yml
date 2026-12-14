@@ -7,13 +7,16 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        core: ["2026.11.3", "2026.12.0"]
+        core: ["2026.11.0", "stable"]
     steps:
       - uses: actions/checkout@v4
       - name: Exercise HA config flows and Modbus services
         run: |
+          image="ghcr.io/home-assistant/home-assistant:${{ matrix.core }}"
+          docker pull "$image"
+          docker run --rm --entrypoint python "$image" -m homeassistant --version
           docker run --rm -v "$PWD:/src:ro" -w /src --entrypoint python \
-            "ghcr.io/home-assistant/home-assistant:${{ matrix.core }}" -m unittest discover -s tests -v
+            "$image" -m unittest discover -s tests -v
   hassfest:
     runs-on: ubuntu-latest
     steps:

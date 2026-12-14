@@ -1,9 +1,9 @@
 """Ventbox Modbus integration."""
 
 import asyncio
+import logging
 from datetime import timedelta
 from hashlib import sha256
-import logging
 from pathlib import Path
 from weakref import WeakValueDictionary
 
@@ -21,6 +21,7 @@ DOMAIN = "ventbox_modbus"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 CARD_PATH = "/ventbox_modbus/frontend"
 MASTER_RTU_INTERVAL = 5
+DEFAULT_AIRFLOW_INTERVAL = 5
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [
     Platform.SENSOR,
@@ -74,6 +75,22 @@ class Coordinator(DataUpdateCoordinator):
         self.device = client_for(hass, entry.data)
         self.read_web = entry.data.get("read_web", True)
         self.firmware_version = None
+        self.airflow = DataUpdateCoordinator(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN} airflow",
+            config_entry=entry,
+            update_interval=timedelta(
+                seconds=entry.data.get("airflow_interval", DEFAULT_AIRFLOW_INTERVAL)
+            ),
+            update_method=self._async_update_airflow,
+        )
+
+    async def _async_update_airflow(self):
+        try:
+            return await self.device.airflow_snapshot(self.config_entry.unique_id)
+        except ProtocolError as exc:
+            raise UpdateFailed(str(exc)) from exc
 
     async def _async_update_data(self):
         try:
@@ -107,7 +124,10 @@ async def async_setup_entry(hass, entry):
     entry.async_on_unload(coordinator.device.client.close)
     await coordinator.async_config_entry_first_refresh()
     if coordinator.read_web:
-        coordinator.firmware_version = await async_read_firmware(hass, entry.data["host"])
+        coordinator.firmware_version = await async_read_firmware(
+            hass, entry.data["host"]
+        )
+    await coordinator.airflow.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_create_background_task(
