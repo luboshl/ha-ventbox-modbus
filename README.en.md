@@ -51,6 +51,16 @@ Requires **Home Assistant 2026.11 or newer**.
 3. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
 4. To change the connection settings or motor type, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
 
+### Minimum airflow when controlled by Home Assistant
+
+Modbus accepts requests from **0 to 100%** in 1% increments. The **VENTBOX 150 Thin** with constant-flow motors has a [normal airflow range](https://licon.cz/getFile/id:474455/type:/CZ_Katalog_VENTBOX_2026_KORADO.pdf#page=8) of **30–150 m³/h** (20–100% of rated output). Other models may have different limits.
+
+To use the full range from Home Assistant, set [time program 1](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf#page=14) on the unit to the lowest airflow you want to use.
+
+1. In the unit's web interface, open the weekly schedule (**Rychlé nastavení → Uživatelské nastavení → Týdenní program**, `/weeksetting`).
+2. Select **Časový program 1** and **PO–NE** (Monday through Sunday). Set **Zapnout** to **0** and **Vypnout** to **23** to cover the full day.
+3. For the VENTBOX 150 Thin, set **Výkon** to **30 m³/h** and select **Uložit** (Save).
+
 ## Dashboard card
 
 The card border and background follow the Home Assistant theme.

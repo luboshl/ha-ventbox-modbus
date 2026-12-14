@@ -51,6 +51,16 @@ Vyžaduje **Home Assistant 2026.11 nebo novější**.
 3. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
 4. Pro změnu připojení nebo typu motorů otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
 
+### Minimální průtok při řízení z HA
+
+Přes Modbus lze zadat požadavek **0–100 %** v krocích po 1 %. U **VENTBOXu 150 Thin** s konstantním průtokem je [běžný rozsah větrání](https://licon.cz/getFile/id:474455/type:/CZ_Katalog_VENTBOX_2026_KORADO.pdf#page=8) **30–150 m³/h** (20–100 % jmenovitého výkonu). U jiných modelů se rozsah může lišit.
+
+Pokud chcete z HA využít celý rozsah, nastavte v jednotce [časový program č. 1](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf#page=14) na nejnižší požadovaný průtok.
+
+1. Ve webovém rozhraní jednotky otevřete **Rychlé nastavení → Uživatelské nastavení → Týdenní program** (`/weeksetting`).
+2. Zvolte **Časový program 1**, **PO–NE**, **Zapnout 0** a **Vypnout 23** (celý den).
+3. Pro VENTBOX 150 Thin nastavte **Výkon** na **30 m³/h** a stiskněte **Uložit**.
+
 ## Karta na dashboard
 
 1. Po instalaci integrace a restartu Home Assistantu obnovte stránku v prohlížeči. Na dashboardu zvolte **Upravit dashboard → Přidat kartu**, přepněte na výběr podle karty a v části s komunitními kartami zvolte **Ventbox**.
