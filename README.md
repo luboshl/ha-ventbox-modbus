@@ -49,7 +49,13 @@ Vyžaduje **Home Assistant 2026.11 nebo novější**.
 1. Ve webovém rozhraní jednotky otevřete **Servisní nastavení technika** (`/servissetting`). Nastavte **Ext. komunikace → TCP/IP** a v části **MDB Slave ID** zjistěte identifikátor jednotky. Pro ovládání výkonu z HA nastavte v servisním nastavení režim **Týdenní** a na hlavní obrazovce jednotky zvolte **Auto**. Podrobnosti k servisnímu nastavení a systémům s čidly jsou v [návodu výrobce](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf).
 2. V HA otevřete **Nastavení → Zařízení a služby → Přidat integraci → Ventbox Modbus**. Zadejte IP adresu, port (výchozí **502**) a **Modbus Slave ID** (výchozí **3**). U motorů s konstantním průtokem zapněte volbu **Motory s konstantním průtokem (výkon v m³/h)**. U motorů řízených napětím 0–10 V ji ponechte vypnutou, aby se výkon zobrazoval v procentech.
 3. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
-4. Pro změnu připojení nebo typu motorů otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
+4. Pro změnu připojení, typu motorů nebo intervalu čtení otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
+
+### Interval čtení průtoku
+
+Pro každou jednotku můžete do pole **Interval čtení průtoku (s)** zadat celé číslo od 1 do 60. Výchozí hodnota je **5 sekund** i pro dříve přidané jednotky. Nastavení platí pro snímače **Výkon větrání**, **M1 výkon**, **M2 výkon**, **M1 otáčky** a **M2 otáčky** u obou typů motorů.
+
+Ostatní údaje včetně doplňujících údajů z webového rozhraní se pravidelně načítají každých 30 sekund. Po ovládacím příkazu si HA vyžádá aktualizaci obou skupin. Kratší interval zvyšuje počet dotazů na jednotku a nezaručuje, že se při každém čtení naměřené hodnoty změní.
 
 ### Minimální průtok při řízení z HA
 
@@ -69,7 +75,7 @@ Pokud chcete z HA využít celý rozsah, nastavte v jednotce [časový program �
 ## Měření a ovládání
 
 - Volba **Načítat doplňující údaje z webového rozhraní jednotky** je ve výchozím stavu zapnutá i pro stávající instalace. Změníte ji přes **Znovu nakonfigurovat**. Webové údaje integrace obnovuje běžně každých 30 s přes místní HTTP na portu 80. Při spuštění načte z webu také verzi firmwaru a zobrazí ji v informacích o zařízení. Vypnutím volby se zastaví všechny webové dotazy. Chybějící webová měření se zobrazí jako nedostupná.
-- Každá webová odpověď má limit 64 KiB. Pokud jej stránka překročí, její údaje budou do příštího načtení nedostupné. Údaje z Modbusu se dál načítají každých 30 s.
+- Každá webová odpověď má limit 64 KiB. Pokud jej stránka překročí, její údaje budou do příštího načtení nedostupné. Intervaly čtení přes Modbus se tím nemění.
 - Externí vstupy lze plnit například hodnotami z jiného senzoru pomocí automatizace.
 - Při výpadku přejdou entity do stavu nedostupnosti. Po obnovení spojení, restartu HA i znovunačtení integrace se stav přečte z jednotky. Předchozí příkazy se automaticky neopakují.
 

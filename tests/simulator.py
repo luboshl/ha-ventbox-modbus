@@ -1,8 +1,9 @@
 """Small TCP fixture for the subset of Modbus used by the integration."""
 
 import asyncio
-from datetime import datetime
 import struct
+from contextlib import suppress
+from datetime import datetime
 
 
 class Simulator:
@@ -13,6 +14,7 @@ class Simulator:
         self.coils = {}
         self.online = True
         self.missing = set()
+        self.reads = []
         self.writes = []
         self.master_signal = asyncio.Event()
         self.drop_write = False
@@ -34,6 +36,7 @@ class Simulator:
                 if not self.online:
                     break
                 if fc in (1, 3, 4):
+                    self.reads.append((fc, address, count))
                     if any(
                         (fc, addr) in self.missing
                         for addr in range(address, address + count)
@@ -89,4 +92,5 @@ class Simulator:
             pass
         finally:
             writer.close()
-            await writer.wait_closed()
+            with suppress(ConnectionResetError):
+                await writer.wait_closed()

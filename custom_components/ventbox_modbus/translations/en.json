@@ -6,10 +6,12 @@
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
+          "airflow_interval": "Airflow polling interval (s)",
           "airflow": "Constant-flow motors (output in m³/h)",
           "read_web": "Read additional data from the unit’s web interface"
         },
         "data_description": {
+          "airflow_interval": "Read ventilation output and both fans’ output and speed every 1–60 seconds. The default interval is 5 seconds.",
           "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
           "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."
         },
@@ -20,10 +22,12 @@
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
+          "airflow_interval": "Airflow polling interval (s)",
           "airflow": "Constant-flow motors (output in m³/h)",
           "read_web": "Read additional data from the unit’s web interface"
         },
         "data_description": {
+          "airflow_interval": "Read ventilation output and both fans’ output and speed every 1–60 seconds. The default interval is 5 seconds.",
           "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
           "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."
         },
@@ -33,6 +37,7 @@
     "error": {
       "invalid_host": "Enter a valid IP address.",
       "invalid_unit_id": "Enter a whole number from 1 to 247.",
+      "invalid_airflow_interval": "Enter a whole number from 1 to 60.",
       "cannot_connect": "Cannot read the unit serial number."
     },
     "abort": {

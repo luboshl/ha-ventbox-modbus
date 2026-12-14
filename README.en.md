@@ -49,7 +49,13 @@ Requires **Home Assistant 2026.11 or newer**.
 1. In the unit's web interface, open the technician service settings (**Servisní nastavení technika**, `/servissetting`). Set **Ext. komunikace → TCP/IP** and find the unit ID under **MDB Slave ID**. To control ventilation output from Home Assistant, set the service mode to weekly (**Týdenní**) and select **Auto** on the unit's main screen. The [manufacturer's manual](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf) covers service settings and systems with sensors.
 2. In Home Assistant, go to **Settings → Devices & services → Add integration → Ventbox Modbus**. Enter the IP address, port (default **502**) and **Modbus unit ID** (default **3**). Enable **Constant-flow motors (output in m³/h)** if your unit has constant-flow motors. For 0–10 V motors, leave it off to display output as a percentage.
 3. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
-4. To change the connection settings or motor type, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
+4. To change the connection settings, motor type or polling interval, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
+
+### Airflow polling interval
+
+Set **Airflow polling interval (s)** for each unit in whole seconds from 1 to 60. The default is **5 seconds**, including for existing units. This setting applies to **Ventilation output**, **M1 output**, **M2 output**, **M1 speed** and **M2 speed** for both motor types.
+
+Home Assistant polls other readings, including optional web data, every 30 seconds. After a control command, it requests a refresh of both groups. Shorter intervals increase the number of requests to the unit. The measured values may stay the same across several polls.
 
 ### Minimum airflow when controlled by Home Assistant
 
@@ -71,7 +77,7 @@ The card border and background follow the Home Assistant theme.
 ## Measurements and controls
 
 - **Read additional data from the unit’s web interface** is enabled by default, including for existing installations. Use **Reconfigure** to change it. The integration normally updates web data every 30 seconds over local HTTP on port 80. At startup it also reads the firmware version from the web interface and shows it in the device information. Turning off this option stops all web requests. Missing web measurements appear as unavailable.
-- Each web response is limited to 64 KiB. If a page exceeds this limit, its readings are unavailable for that refresh. Modbus readings continue to update every 30 seconds.
+- Each web response is limited to 64 KiB. If a page exceeds this limit, its readings are unavailable for that refresh. Modbus polling intervals remain unchanged.
 - You can supply values from another sensor to the external inputs through an automation.
 - If the connection drops, the entities become unavailable. The integration reads the state from the unit after reconnection, a Home Assistant restart or an integration reload. It does not replay previous commands automatically.
 

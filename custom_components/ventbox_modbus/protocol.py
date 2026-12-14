@@ -10,6 +10,7 @@ from pymodbus.exceptions import ModbusException
 
 MASTER_RTU_COIL = 31
 VENTILATION_DEMAND_REGISTER = 106
+AIRFLOW_REGISTERS = range(117, 122)
 
 
 class ProtocolError(Exception):
@@ -99,11 +100,20 @@ class Ventbox:
         for offset, value in enumerate(values):
             result[table, start + offset] = value
 
+    async def airflow_snapshot(self, expected):
+        async with self.identified(expected):
+            result = {}
+            await self.group(
+                result, "ir", AIRFLOW_REGISTERS.start, len(AIRFLOW_REGISTERS)
+            )
+            return result
+
     async def snapshot(self, expected):
         async with self.identified(expected):
             result = {("ir", 100): int(expected)}
             for table, start, count in (
-                ("ir", 110, 18),
+                ("ir", 110, 7),
+                ("ir", 122, 6),
                 ("ir", 134, 1),
                 ("ir", 170, 2),
                 ("ir", 173, 3),

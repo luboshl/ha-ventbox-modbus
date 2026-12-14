@@ -25,8 +25,9 @@ class VentboxEntity(CoordinatorEntity):
             manufacturer="LICON",
             serial_number=serial,
         )
-        if coordinator.firmware_version is not None:
-            self._attr_device_info["sw_version"] = coordinator.firmware_version
+        firmware_version = coordinator.config_entry.runtime_data.firmware_version
+        if firmware_version is not None:
+            self._attr_device_info["sw_version"] = firmware_version
 
     def add_to_platform_start(self, hass, platform, parallel_updates):
         super().add_to_platform_start(hass, platform, parallel_updates)
@@ -58,4 +59,5 @@ class VentboxEntity(CoordinatorEntity):
                 f"Ventbox command could not be confirmed: {exc}"
             ) from exc
         finally:
+            await self.coordinator.airflow.async_request_refresh()
             await self.coordinator.async_request_refresh()

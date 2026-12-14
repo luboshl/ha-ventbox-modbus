@@ -7,7 +7,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 
-from . import DOMAIN, client_for
+from . import DEFAULT_AIRFLOW_INTERVAL, DOMAIN, client_for
 from .protocol import ProtocolError
 
 
@@ -31,8 +31,15 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["host"] = "invalid_host"
             if not float(data["unit_id"]).is_integer():
                 errors["unit_id"] = "invalid_unit_id"
+            if not float(data["airflow_interval"]).is_integer():
+                errors["airflow_interval"] = "invalid_airflow_interval"
             if not errors:
-                data = {**data, "host": host, "unit_id": int(data["unit_id"])}
+                data = {
+                    **data,
+                    "host": host,
+                    "unit_id": int(data["unit_id"]),
+                    "airflow_interval": int(data["airflow_interval"]),
+                }
                 device = client_for(self.hass, data)
                 try:
                     async with device.lock:
@@ -66,6 +73,17 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 ),
                 vol.Required("read_web", default=defaults.get("read_web", True)): bool,
                 vol.Required("airflow", default=defaults.get("airflow", True)): bool,
+                vol.Required(
+                    "airflow_interval",
+                    default=defaults.get("airflow_interval", DEFAULT_AIRFLOW_INTERVAL),
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=1,
+                        max=60,
+                        step=1,
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
             }
         )
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)

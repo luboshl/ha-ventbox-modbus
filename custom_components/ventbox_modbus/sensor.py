@@ -8,6 +8,7 @@ from homeassistant.helpers import entity_registry as er
 
 from . import DOMAIN
 from .entity import VentboxEntity
+from .protocol import AIRFLOW_REGISTERS
 
 _REMOVED_CLOCK_KEYS = (
     "year",
@@ -51,8 +52,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
     entities = []
 
     def add(address, key, unit=None, device_class=None, divisor=1, *, category=None):
+        source = coordinator.airflow if address in AIRFLOW_REGISTERS else coordinator
         entities.append(
-            Reading(coordinator, key, address, unit, device_class, divisor, category)
+            Reading(source, key, address, unit, device_class, divisor, category)
         )
 
     add(100, "serial", category=EntityCategory.DIAGNOSTIC)
