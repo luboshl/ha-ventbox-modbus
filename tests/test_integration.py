@@ -6,7 +6,7 @@ import shutil
 import struct
 import tempfile
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, asynccontextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -395,6 +395,47 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             self.assertIs(self.entry.data["master_rtu"], False)
             await asyncio.sleep(interval * 3)
             self.assertEqual(self.sim.writes, writes)
+
+    async def test_master_rtu_stops_before_unload_finishes(self):
+        self.data["master_rtu"] = True
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", 0.05):
+            await self.setup_unit()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            device = self.entry.runtime_data.device
+            identified = device.identified
+            entries = self.hass.config_entries
+            unload = entries.async_unload_platforms
+            started = asyncio.Event()
+            resume = asyncio.Event()
+            finished = asyncio.Event()
+
+            @asynccontextmanager
+            async def pending_attempt(expected):
+                # Pause before taking the shared lock so reconfigure can identify the unit.
+                started.set()
+                await asyncio.wait_for(resume.wait(), 2)
+                async with identified(expected):
+                    yield
+                finished.set()
+
+            async def delayed_unload(manager, entry, platforms):
+                resume.set()
+                await asyncio.wait_for(finished.wait(), 2)
+                return await unload(entry, platforms)
+
+            with (
+                patch.object(device, "identified", pending_attempt),
+                patch.object(type(entries), "async_unload_platforms", delayed_unload),
+            ):
+                await asyncio.wait_for(started.wait(), 2)
+                writes = list(self.sim.writes)
+                result = await self.flow(
+                    "reconfigure", {**self.data, "master_rtu": False}, self.entry
+                )
+                self.assertEqual(result["reason"], "reconfigure_successful")
+                await self.hass.async_block_till_done()
+                self.assertTrue(finished.is_set())
+                self.assertEqual(self.sim.writes, writes)
 
     async def test_master_rtu_legacy_entry(self):
         await self.setup_unit()

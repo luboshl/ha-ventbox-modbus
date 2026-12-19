@@ -107,6 +107,9 @@ class Coordinator(DataUpdateCoordinator):
         while True:
             try:
                 async with self.device.identified(self.config_entry.unique_id):
+                    # Reconfigure updates the entry before HA cancels this task.
+                    if not self.config_entry.data.get("master_rtu", True):
+                        return
                     await self.device.coil(MASTER_RTU_COIL, True)
             except ProtocolError as exc:
                 if not failed:
