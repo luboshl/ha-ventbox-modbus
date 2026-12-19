@@ -5,7 +5,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
-from . import DOMAIN
+from . import DOMAIN, control_enabled
 from .protocol import ProtocolError
 
 
@@ -52,6 +52,7 @@ class VentboxEntity(CoordinatorEntity):
     async def command(self, operation):
         device = self.coordinator.device
         try:
+            self.coordinator.require_control()
             async with device.identified(self.coordinator.config_entry.unique_id):
                 await operation(device)
         except ProtocolError as exc:
@@ -59,5 +60,18 @@ class VentboxEntity(CoordinatorEntity):
                 f"Ventbox command could not be confirmed: {exc}"
             ) from exc
         finally:
-            await self.coordinator.airflow.async_request_refresh()
-            await self.coordinator.async_request_refresh()
+            entry = self.coordinator.config_entry
+            if (
+                control_enabled(entry)
+                and getattr(entry, "runtime_data", None) is self.coordinator
+            ):
+                await self.coordinator.airflow.async_request_refresh()
+                await self.coordinator.async_request_refresh()
+
+
+class VentboxControl(VentboxEntity):
+    """A button or switch that is unavailable while monitoring only."""
+
+    @property
+    def available(self):
+        return control_enabled(self.coordinator.config_entry) and super().available

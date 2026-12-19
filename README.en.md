@@ -48,9 +48,9 @@ Requires **Home Assistant 2026.11 or newer**.
 
 1. In the unit's web interface, open the technician service settings (**Servisní nastavení technika**, `/servissetting`). Set **Ext. komunikace → TCP/IP** and find the unit ID under **MDB Slave ID**. To control ventilation output from Home Assistant, set the service mode to weekly (**Týdenní**) and select **Auto** on the unit's main screen. The [manufacturer's manual](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf) covers service settings and systems with sensors.
 2. In Home Assistant, go to **Settings → Devices & services → Add integration → Ventbox Modbus**. Enter the IP address, port (default **502**) and **Modbus unit ID** (default **3**). Enable **Constant-flow motors (output in m³/h)** if your unit has constant-flow motors. For 0–10 V motors, leave it off to display output as a percentage.
-3. If you only want to monitor the unit, leave **Send the MasterRTU signal for external control** off. Enable it to control ventilation from Home Assistant. In **Auto** mode, the unit may immediately apply the [stored ventilation request](#external-ventilation-control).
+3. If you only want to monitor the unit, leave **Allow unit control** off. Enabling it allows Home Assistant controls and automations to write to the unit and starts sending the MasterRTU signal regularly. In **Auto** mode, the unit may immediately apply the [stored ventilation request](#external-ventilation-control).
 4. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
-5. To change settings, including whether to send MasterRTU, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
+5. To change settings, including whether to allow unit control, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
 
 ### Airflow polling interval
 
@@ -77,9 +77,13 @@ The card border and background follow the Home Assistant theme.
 
 ## Measurements and controls
 
+**Allow unit control** is **off** by default for newly added units. For units added before version 1.3.0, it stays **on** after the update to preserve existing control. Use **Reconfigure** to change the setting for each unit separately.
+
+When control is off, Home Assistant only reads data. Sensors, diagnostics, **Target ventilation level** and the external input values remain available. The numeric controls still show the current values, but attempts to change them from the interface or an automation return an error explaining how to enable control. The **M1 overpressure** switch and the **Synchronize unit clock** and **Restart unit** buttons are unavailable.
+
 - **Read additional data from the unit’s web interface** is enabled by default, including for existing installations. Use **Reconfigure** to change it. The integration normally updates web data every 30 seconds over local HTTP on port 80. At startup it also reads the firmware version from the web interface and shows it in the device information. Turning off this option stops all web requests. Missing web measurements appear as unavailable.
 - Each web response is limited to 64 KiB. If a page exceeds this limit, its readings are unavailable for that refresh. Modbus polling intervals remain unchanged.
-- You can supply values from another sensor to the external inputs through an automation.
+- With control enabled, you can supply values from another sensor to the external inputs through an automation.
 - If the connection drops, the entities become unavailable. The integration reads the state from the unit after reconnection, a Home Assistant restart or an integration reload. It does not replay previous commands automatically.
 
 ### Entities and data sources
@@ -160,11 +164,9 @@ The card border and background follow the Home Assistant theme.
 
 ### External ventilation control
 
-**Send the MasterRTU signal for external control** is **off** by default for newly added units. For units added before version 1.3.0, it stays **on** after the update to preserve existing control. Use **Reconfigure** to change the setting for each unit separately.
+With **Allow unit control** enabled, Home Assistant repeatedly writes 1 to coil 31 (MasterRTU) to tell the unit that external control is active. In **Auto** mode, the unit may immediately apply the ventilation request stored in register HR106, even if you have never set a target in Home Assistant. Home Assistant waits five seconds before the next attempt. Slow Modbus requests can delay the next write beyond the nine-second maximum in the [register reference](docs/MODBUS_V3_2025.md#coils).
 
-When enabled, Home Assistant repeatedly writes 1 to coil 31 to tell the unit that external control is active. In **Auto** mode, the unit may immediately apply the ventilation request stored in register HR106, even if you have never set a target in Home Assistant. Home Assistant waits five seconds before the next attempt. Slow Modbus requests can delay the next write beyond the nine-second maximum in the [register reference](docs/MODBUS_V3_2025.md#coils).
-
-Turning the option off stops Home Assistant from sending the signal and leaves the stored request unchanged. Monitoring continues. Controls and automations can still send commands, but without MasterRTU the unit may reject holding register writes, including changes to the ventilation target.
+Turning the option off stops the signal and blocks writes to the unit. Home Assistant leaves the stored ventilation request unchanged.
 
 Set the output as a percentage using **Target ventilation level**. Monitor the actual output with the **Ventilation output** sensor.
 

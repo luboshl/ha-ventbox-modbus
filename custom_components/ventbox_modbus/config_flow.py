@@ -7,7 +7,13 @@ from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 
-from . import DEFAULT_AIRFLOW_INTERVAL, DOMAIN, client_for
+from . import (
+    DEFAULT_AIRFLOW_INTERVAL,
+    DOMAIN,
+    client_for,
+    connection_lock,
+    control_enabled,
+)
 from .protocol import ProtocolError
 
 
@@ -50,7 +56,10 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     await self.async_set_unique_id(serial)
                     if entry:
                         self._abort_if_unique_id_mismatch(reason="wrong_device")
-                        return self.async_update_reload_and_abort(entry, data=data)
+                        # Let an active command release its pulse before switching modes,
+                        # even when the new endpoint uses a different lock.
+                        async with connection_lock(self.hass, entry.data):
+                            return self.async_update_reload_and_abort(entry, data=data)
                     self._abort_if_unique_id_configured()
                     return self.async_create_entry(title=f"Ventbox {serial}", data=data)
                 finally:
@@ -85,7 +94,8 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     )
                 ),
                 vol.Required(
-                    "master_rtu", default=defaults.get("master_rtu", entry is not None)
+                    "control_enabled",
+                    default=defaults.get("control_enabled", control_enabled(entry)),
                 ): bool,
             }
         )
