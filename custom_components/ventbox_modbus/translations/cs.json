@@ -51,6 +51,9 @@
     }
   },
   "exceptions": {
+    "connection_changed": {
+      "message": "Nastavení jednotky Ventbox se změnilo. Počkejte na opětovné načtení integrace a zkuste příkaz znovu."
+    },
     "control_disabled": {
       "message": "Jednotka Ventbox je v režimu pouze pro čtení. V nabídce integrace vyberte Znovu nakonfigurovat a zapněte volbu Povolit ovládání jednotky."
     }

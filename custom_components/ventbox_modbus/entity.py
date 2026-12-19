@@ -5,7 +5,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
-from . import DOMAIN, control_enabled
+from . import DOMAIN
 from .protocol import ProtocolError
 
 
@@ -60,11 +60,7 @@ class VentboxEntity(CoordinatorEntity):
                 f"Ventbox command could not be confirmed: {exc}"
             ) from exc
         finally:
-            entry = self.coordinator.config_entry
-            if (
-                control_enabled(entry)
-                and getattr(entry, "runtime_data", None) is self.coordinator
-            ):
+            if self.coordinator.can_control:
                 await self.coordinator.airflow.async_request_refresh()
                 await self.coordinator.async_request_refresh()
 
@@ -74,4 +70,4 @@ class VentboxControl(VentboxEntity):
 
     @property
     def available(self):
-        return control_enabled(self.coordinator.config_entry) and super().available
+        return self.coordinator.can_control and super().available

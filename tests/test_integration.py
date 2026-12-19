@@ -329,6 +329,10 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(error.exception.translation_domain, DOMAIN)
             self.assertEqual(error.exception.translation_key, "control_disabled")
 
+        with self.assertRaises(HomeAssistantError) as error:
+            await self.service("number", "set_value", "demand", value=19.5)
+        self.assertEqual(error.exception.translation_key, "control_disabled")
+
         for platform, action, key in (
             ("switch", "turn_on", "overpressure"),
             ("button", "press", "sync_clock"),
@@ -361,6 +365,46 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         ):
             await self.service("number", "set_value", "demand", value=35)
         self.assertEqual(error.exception.translation_key, "control_disabled")
+        self.assertEqual(self.command_writes(), [])
+
+    async def test_control_waits_for_current_connection(self):
+        await self.setup_unit()
+        other = Simulator()
+        other_port = await other.start()
+        self.addCleanup(other.server.close)
+        entries = self.hass.config_entries
+        unload = entries.async_unload_platforms
+        started = asyncio.Event()
+        resume = asyncio.Event()
+
+        async def delayed_unload(manager, entry, platforms):
+            started.set()
+            await asyncio.wait_for(resume.wait(), 3)
+            return await unload(entry, platforms)
+
+        # Enable control on the current endpoint, then move the same serial.
+        for port in (self.data["port"], other_port):
+            started.clear()
+            resume.clear()
+            with patch.object(type(entries), "async_unload_platforms", delayed_unload):
+                result = await self.flow(
+                    "reconfigure",
+                    {**self.data, "port": port, "control_enabled": True},
+                    self.entry,
+                )
+                self.assertEqual(result["reason"], "reconfigure_successful")
+                await asyncio.wait_for(started.wait(), 2)
+                try:
+                    with self.assertRaises(HomeAssistantError):
+                        await self.service("number", "set_value", "demand", value=29)
+                finally:
+                    resume.set()
+                    await self.hass.async_block_till_done()
+            self.assertEqual(self.command_writes(), [])
+            self.assertNotIn((6, 106), other.writes)
+
+        await self.service("number", "set_value", "demand", value=30)
+        self.assertEqual(other.holding[106], 30)
         self.assertEqual(self.command_writes(), [])
 
     async def test_commands(self):

@@ -51,6 +51,9 @@
     }
   },
   "exceptions": {
+    "connection_changed": {
+      "message": "The Ventbox settings have changed. Wait for the integration to reload and try the command again."
+    },
     "control_disabled": {
       "message": "This Ventbox unit is in read-only mode. Select Reconfigure in the integration menu and turn on Allow unit control."
     }

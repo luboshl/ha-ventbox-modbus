@@ -88,6 +88,8 @@ class Coordinator(DataUpdateCoordinator):
             config_entry=entry,
             update_interval=timedelta(seconds=30),
         )
+        # A reconfiguration must never grant new permissions to the old connection.
+        self._configured_data = dict(entry.data)
         self.device = client_for(hass, entry.data, write_guard=self.require_control)
         self.read_web = entry.data.get("read_web", True)
         self.firmware_version = None
@@ -102,13 +104,25 @@ class Coordinator(DataUpdateCoordinator):
             update_method=self._async_update_airflow,
         )
 
+    @property
+    def can_control(self):
+        entry = self.config_entry
+        return (
+            control_enabled(entry)
+            and entry.data == self._configured_data
+            and getattr(entry, "runtime_data", None) is self
+        )
+
     def require_control(self):
-        if not control_enabled(self.config_entry):
+        if not self.can_control:
             raise ServiceValidationError(
-                translation_domain=DOMAIN, translation_key="control_disabled"
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "connection_changed"
+                    if control_enabled(self.config_entry)
+                    else "control_disabled"
+                ),
             )
-        if getattr(self.config_entry, "runtime_data", None) is not self:
-            raise ProtocolError("Ventbox connection was reconfigured")
 
     async def _async_update_airflow(self):
         try:
@@ -132,7 +146,7 @@ class Coordinator(DataUpdateCoordinator):
             try:
                 async with self.device.identified(self.config_entry.unique_id):
                     # Reconfigure updates the entry before HA cancels this task.
-                    if not control_enabled(self.config_entry):
+                    if not self.can_control:
                         return
                     await self.device.coil(MASTER_RTU_COIL, True)
             except ProtocolError as exc:
@@ -157,7 +171,7 @@ async def async_setup_entry(hass, entry):
     await coordinator.airflow.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    if control_enabled(entry):
+    if coordinator.can_control:
         entry.async_create_background_task(
             hass, coordinator.async_maintain_master_rtu(), f"{DOMAIN} MasterRTU"
         )
