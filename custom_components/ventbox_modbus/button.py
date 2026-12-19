@@ -4,7 +4,7 @@ from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
 from homeassistant.util import dt as dt_util
 
-from .entity import VentboxEntity
+from .entity import VentboxControl
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -16,7 +16,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     )
 
 
-class Command(VentboxEntity, ButtonEntity):
+class Command(VentboxControl, ButtonEntity):
     _attr_entity_category = EntityCategory.CONFIG
 
     async def async_press(self):

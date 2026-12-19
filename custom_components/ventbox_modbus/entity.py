@@ -52,6 +52,7 @@ class VentboxEntity(CoordinatorEntity):
     async def command(self, operation):
         device = self.coordinator.device
         try:
+            self.coordinator.require_control()
             async with device.identified(self.coordinator.config_entry.unique_id):
                 await operation(device)
         except ProtocolError as exc:
@@ -59,5 +60,14 @@ class VentboxEntity(CoordinatorEntity):
                 f"Ventbox command could not be confirmed: {exc}"
             ) from exc
         finally:
-            await self.coordinator.airflow.async_request_refresh()
-            await self.coordinator.async_request_refresh()
+            if self.coordinator.can_control:
+                await self.coordinator.airflow.async_request_refresh()
+                await self.coordinator.async_request_refresh()
+
+
+class VentboxControl(VentboxEntity):
+    """A button or switch that is unavailable while monitoring only."""
+
+    @property
+    def available(self):
+        return self.coordinator.can_control and super().available

@@ -10,6 +10,7 @@ from weakref import WeakValueDictionary
 from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.setup import async_when_setup
@@ -55,11 +56,26 @@ async def _async_register_card(hass, _domain):
     frontend.add_extra_js_url(hass, f"{path}/ventbox-card.js")
 
 
-def client_for(hass, data):
+def control_enabled(entry):
+    """Keep automatic control for legacy units and honor the earlier preview option."""
+    return entry is not None and entry.data.get(
+        "control_enabled", entry.data.get("master_rtu", True)
+    )
+
+
+def connection_lock(hass, data):
     endpoint = (data["host"], data["port"])
     locks = hass.data.setdefault(DOMAIN, WeakValueDictionary())
+    return locks.setdefault(endpoint, asyncio.Lock())
+
+
+def client_for(hass, data, *, write_guard=None):
     return Ventbox(
-        *endpoint, data["unit_id"], locks.setdefault(endpoint, asyncio.Lock())
+        data["host"],
+        data["port"],
+        data["unit_id"],
+        connection_lock(hass, data),
+        write_guard=write_guard,
     )
 
 
@@ -72,7 +88,9 @@ class Coordinator(DataUpdateCoordinator):
             config_entry=entry,
             update_interval=timedelta(seconds=30),
         )
-        self.device = client_for(hass, entry.data)
+        # A reconfiguration must never grant new permissions to the old connection.
+        self._configured_data = dict(entry.data)
+        self.device = client_for(hass, entry.data, write_guard=self.require_control)
         self.read_web = entry.data.get("read_web", True)
         self.firmware_version = None
         self.airflow = DataUpdateCoordinator(
@@ -85,6 +103,26 @@ class Coordinator(DataUpdateCoordinator):
             ),
             update_method=self._async_update_airflow,
         )
+
+    @property
+    def can_control(self):
+        entry = self.config_entry
+        return (
+            control_enabled(entry)
+            and entry.data == self._configured_data
+            and getattr(entry, "runtime_data", None) is self
+        )
+
+    def require_control(self):
+        if not self.can_control:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key=(
+                    "connection_changed"
+                    if control_enabled(self.config_entry)
+                    else "control_disabled"
+                ),
+            )
 
     async def _async_update_airflow(self):
         try:
@@ -107,6 +145,9 @@ class Coordinator(DataUpdateCoordinator):
         while True:
             try:
                 async with self.device.identified(self.config_entry.unique_id):
+                    # Reconfigure updates the entry before HA cancels this task.
+                    if not self.can_control:
+                        return
                     await self.device.coil(MASTER_RTU_COIL, True)
             except ProtocolError as exc:
                 if not failed:
@@ -130,9 +171,10 @@ async def async_setup_entry(hass, entry):
     await coordinator.airflow.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_create_background_task(
-        hass, coordinator.async_maintain_master_rtu(), f"{DOMAIN} MasterRTU"
-    )
+    if coordinator.can_control:
+        entry.async_create_background_task(
+            hass, coordinator.async_maintain_master_rtu(), f"{DOMAIN} MasterRTU"
+        )
     return True
 
 

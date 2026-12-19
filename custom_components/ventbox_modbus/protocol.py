@@ -22,12 +22,13 @@ class RegisterError(ProtocolError):
 
 
 class Ventbox:
-    def __init__(self, host, port, unit_id, lock):
+    def __init__(self, host, port, unit_id, lock, *, write_guard=None):
         self.client = AsyncModbusTcpClient(
             host, port=port, timeout=3, retries=0, reconnect_delay=0
         )
         self.unit_id = unit_id
         self.lock = lock
+        self._write_guard = write_guard
         self._allow_reconnect = True
 
     async def request(self, method, address, **kwargs):
@@ -37,6 +38,11 @@ class Ventbox:
                     raise ProtocolError("Connection to identified unit was lost")
                 if not await self.client.connect():
                     raise ProtocolError("Connection failed")
+            # Check each write, including later steps of a command queued before reload.
+            if not method.startswith("read_"):
+                if self._write_guard is None:
+                    raise ProtocolError("This connection is read-only")
+                self._write_guard()
             reply = await getattr(self.client, method)(
                 address, device_id=self.unit_id, **kwargs
             )

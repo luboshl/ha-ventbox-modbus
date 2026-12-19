@@ -3,6 +3,7 @@
     "step": {
       "user": {
         "data": {
+          "control_enabled": "Allow unit control",
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
@@ -11,6 +12,7 @@
           "read_web": "Read additional data from the unit’s web interface"
         },
         "data_description": {
+          "control_enabled": "When off, Home Assistant only reads data. Enabling this allows controls and automations to write to the unit and starts sending the MasterRTU signal regularly. In Auto mode, the unit may immediately apply the ventilation request stored in register HR106.",
           "airflow_interval": "Read ventilation output and both fans’ output and speed every 1–60 seconds. The default interval is 5 seconds.",
           "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
           "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."
@@ -19,6 +21,7 @@
       },
       "reconfigure": {
         "data": {
+          "control_enabled": "Allow unit control",
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
@@ -27,6 +30,7 @@
           "read_web": "Read additional data from the unit’s web interface"
         },
         "data_description": {
+          "control_enabled": "When off, Home Assistant only reads data. Enabling this allows controls and automations to write to the unit and starts sending the MasterRTU signal regularly. In Auto mode, the unit may immediately apply the ventilation request stored in register HR106.",
           "airflow_interval": "Read ventilation output and both fans’ output and speed every 1–60 seconds. The default interval is 5 seconds.",
           "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
           "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."
@@ -44,6 +48,14 @@
       "already_configured": "This unit is already configured.",
       "wrong_device": "The serial number belongs to a different unit.",
       "reconfigure_successful": "Connection updated."
+    }
+  },
+  "exceptions": {
+    "connection_changed": {
+      "message": "The Ventbox settings have changed. Wait for the integration to reload and try the command again."
+    },
+    "control_disabled": {
+      "message": "This Ventbox unit is in read-only mode. Select Reconfigure in the integration menu and turn on Allow unit control."
     }
   },
   "entity": {

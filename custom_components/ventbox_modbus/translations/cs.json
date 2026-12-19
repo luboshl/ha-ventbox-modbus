@@ -3,6 +3,7 @@
     "step": {
       "user": {
         "data": {
+          "control_enabled": "Povolit ovládání jednotky",
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
@@ -11,6 +12,7 @@
           "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
         },
         "data_description": {
+          "control_enabled": "Při vypnuté volbě Home Assistant pouze čte údaje. Zapnutím povolíte zápisy z ovládacích prvků a automatizací i pravidelné odesílání signálu MasterRTU. V režimu Auto může jednotka okamžitě použít požadavek na výkon uložený v registru HR106.",
           "airflow_interval": "Každých 1–60 sekund se načte výkon větrání, výkon a otáčky obou ventilátorů. Výchozí interval je 5 sekund.",
           "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
           "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
@@ -19,6 +21,7 @@
       },
       "reconfigure": {
         "data": {
+          "control_enabled": "Povolit ovládání jednotky",
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
@@ -27,6 +30,7 @@
           "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
         },
         "data_description": {
+          "control_enabled": "Při vypnuté volbě Home Assistant pouze čte údaje. Zapnutím povolíte zápisy z ovládacích prvků a automatizací i pravidelné odesílání signálu MasterRTU. V režimu Auto může jednotka okamžitě použít požadavek na výkon uložený v registru HR106.",
           "airflow_interval": "Každých 1–60 sekund se načte výkon větrání, výkon a otáčky obou ventilátorů. Výchozí interval je 5 sekund.",
           "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
           "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
@@ -44,6 +48,14 @@
       "already_configured": "Tato jednotka již byla přidána.",
       "wrong_device": "Výrobní číslo patří jiné jednotce.",
       "reconfigure_successful": "Připojení bylo aktualizováno."
+    }
+  },
+  "exceptions": {
+    "connection_changed": {
+      "message": "Nastavení jednotky Ventbox se změnilo. Počkejte na opětovné načtení integrace a zkuste příkaz znovu."
+    },
+    "control_disabled": {
+      "message": "Jednotka Ventbox je v režimu pouze pro čtení. V nabídce integrace vyberte Znovu nakonfigurovat a zapněte volbu Povolit ovládání jednotky."
     }
   },
   "entity": {
