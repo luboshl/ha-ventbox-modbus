@@ -3,6 +3,7 @@
     "step": {
       "user": {
         "data": {
+          "master_rtu": "Send the MasterRTU signal for external control",
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
@@ -11,6 +12,7 @@
           "read_web": "Read additional data from the unit’s web interface"
         },
         "data_description": {
+          "master_rtu": "Leave this off if you only want to monitor the unit. When enabled, Home Assistant sends the MasterRTU signal regularly. In Auto mode, the unit may immediately apply the stored ventilation request.",
           "airflow_interval": "Read ventilation output and both fans’ output and speed every 1–60 seconds. The default interval is 5 seconds.",
           "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
           "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."
@@ -19,6 +21,7 @@
       },
       "reconfigure": {
         "data": {
+          "master_rtu": "Send the MasterRTU signal for external control",
           "host": "IP address",
           "port": "Port",
           "unit_id": "Modbus unit ID",
@@ -27,6 +30,7 @@
           "read_web": "Read additional data from the unit’s web interface"
         },
         "data_description": {
+          "master_rtu": "Leave this off if you only want to monitor the unit. When enabled, Home Assistant sends the MasterRTU signal regularly. In Auto mode, the unit may immediately apply the stored ventilation request.",
           "airflow_interval": "Read ventilation output and both fans’ output and speed every 1–60 seconds. The default interval is 5 seconds.",
           "read_web": "This includes the firmware version and filter condition. Modbus communication also works with this option turned off.",
           "airflow": "Enable this if your unit has constant-flow motors. Ventilation output is shown in m³/h, with humidity, temperature and mass flow readings for each motor. For 0–10 V motors, leave this off to show output as a percentage."

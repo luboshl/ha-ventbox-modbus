@@ -152,6 +152,8 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("room_probes", {field["name"] for field in fields})
         self.assertNotIn("radon_probes", {field["name"] for field in fields})
         self.assertNotIn("external_control", {field["name"] for field in fields})
+        master_rtu = next(field for field in fields if field["name"] == "master_rtu")
+        self.assertIs(master_rtu["default"], False)
         unit_id = next(field for field in fields if field["name"] == "unit_id")
         self.assertEqual(unit_id["selector"]["number"]["mode"], "box")
         interval = next(
@@ -200,7 +202,7 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.command_writes(), [])
 
     async def test_airflow_polling(self):
-        self.data.update(airflow_interval=1, airflow=False)
+        self.data.update(airflow_interval=1, airflow=False, master_rtu=True)
         await self.setup_unit()
         await asyncio.wait_for(self.sim.master_signal.wait(), 2)
         coordinator = self.entry.runtime_data
@@ -346,15 +348,13 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
     async def test_master_rtu_lifecycle(self):
         interval = 0.05
         with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            self.data["master_rtu"] = True
             await self.setup_unit()
             await asyncio.wait_for(self.sim.master_signal.wait(), 2)
             self.sim.master_signal.clear()
             await asyncio.wait_for(self.sim.master_signal.wait(), 2)
             self.assertTrue(self.sim.coils[31])
 
-            self.hass.config_entries.async_update_entry(
-                self.entry, data={**self.entry.data, "external_control": False}
-            )
             self.assertTrue(
                 await self.hass.config_entries.async_reload(self.entry.entry_id)
             )
@@ -368,6 +368,49 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             writes = list(self.sim.writes)
             await asyncio.sleep(interval * 3)
             self.assertEqual(self.sim.writes, writes)
+
+    async def test_master_rtu_reconfigure(self):
+        interval = 0.05
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            await self.setup_unit()
+            self.assertIs(self.entry.data["master_rtu"], False)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, [])
+
+            for enabled in (True, False):
+                result = await self.flow(
+                    "reconfigure", {**self.data, "master_rtu": enabled}, self.entry
+                )
+                self.assertEqual(result["reason"], "reconfigure_successful")
+                await self.hass.async_block_till_done()
+                self.assertIs(self.entry.data["master_rtu"], enabled)
+                if enabled:
+                    await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+
+            writes = list(self.sim.writes)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+            await self.flow("reconfigure", {**self.data, "airflow": False}, self.entry)
+            await self.hass.async_block_till_done()
+            self.assertIs(self.entry.data["master_rtu"], False)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+
+    async def test_master_rtu_legacy_entry(self):
+        await self.setup_unit()
+        legacy = dict(self.entry.data)
+        del legacy["master_rtu"]
+        legacy["external_control"] = False  # Ignored by previous releases.
+        self.hass.config_entries.async_update_entry(self.entry, data=legacy)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+
+        result = await self.flow(
+            "reconfigure", {**self.data, "airflow": False}, self.entry
+        )
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        await self.hass.async_block_till_done()
+        self.assertIs(self.entry.data["master_rtu"], True)
 
     async def test_commands_require_the_identified_connection(self):
         await self.setup_unit()

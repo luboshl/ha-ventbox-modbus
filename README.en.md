@@ -48,8 +48,9 @@ Requires **Home Assistant 2026.11 or newer**.
 
 1. In the unit's web interface, open the technician service settings (**Servisní nastavení technika**, `/servissetting`). Set **Ext. komunikace → TCP/IP** and find the unit ID under **MDB Slave ID**. To control ventilation output from Home Assistant, set the service mode to weekly (**Týdenní**) and select **Auto** on the unit's main screen. The [manufacturer's manual](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf) covers service settings and systems with sensors.
 2. In Home Assistant, go to **Settings → Devices & services → Add integration → Ventbox Modbus**. Enter the IP address, port (default **502**) and **Modbus unit ID** (default **3**). Enable **Constant-flow motors (output in m³/h)** if your unit has constant-flow motors. For 0–10 V motors, leave it off to display output as a percentage.
-3. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
-4. To change the connection settings, motor type or polling interval, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
+3. If you only want to monitor the unit, leave **Send the MasterRTU signal for external control** off. Enable it to control ventilation from Home Assistant. In **Auto** mode, the unit may immediately apply the [stored ventilation request](#external-ventilation-control).
+4. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
+5. To change settings, including whether to send MasterRTU, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
 
 ### Airflow polling interval
 
@@ -159,7 +160,11 @@ The card border and background follow the Home Assistant theme.
 
 ### External ventilation control
 
-Once the integration loads, Home Assistant automatically writes the `MasterRTU` signal and waits five seconds before the next attempt. Slow Modbus requests can delay the next write beyond the nine-second maximum in the [register reference](docs/MODBUS_V3_2025.md#coils). This automatic control also applies to existing installations after an update. In **Auto** mode the unit may immediately use the ventilation request it already has stored.
+**Send the MasterRTU signal for external control** is **off** by default for newly added units. For units added before version 1.3.0, it stays **on** after the update to preserve existing control. Use **Reconfigure** to change the setting for each unit separately.
+
+When enabled, Home Assistant repeatedly writes 1 to coil 31 to tell the unit that external control is active. In **Auto** mode, the unit may immediately apply the ventilation request stored in register HR106, even if you have never set a target in Home Assistant. Home Assistant waits five seconds before the next attempt. Slow Modbus requests can delay the next write beyond the nine-second maximum in the [register reference](docs/MODBUS_V3_2025.md#coils).
+
+Turning the option off stops Home Assistant from sending the signal and leaves the stored request unchanged. Monitoring continues. Controls and automations can still send commands, but without MasterRTU the unit may reject holding register writes, including changes to the ventilation target.
 
 Set the output as a percentage using **Target ventilation level**. Monitor the actual output with the **Ventilation output** sensor.
 

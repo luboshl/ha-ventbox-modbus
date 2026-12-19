@@ -48,8 +48,9 @@ Vyžaduje **Home Assistant 2026.11 nebo novější**.
 
 1. Ve webovém rozhraní jednotky otevřete **Servisní nastavení technika** (`/servissetting`). Nastavte **Ext. komunikace → TCP/IP** a v části **MDB Slave ID** zjistěte identifikátor jednotky. Pro ovládání výkonu z HA nastavte v servisním nastavení režim **Týdenní** a na hlavní obrazovce jednotky zvolte **Auto**. Podrobnosti k servisnímu nastavení a systémům s čidly jsou v [návodu výrobce](https://licon.cz/getFile/id:474444/type:/CZ_VB_Uvedeni_do_provozu_Software.pdf).
 2. V HA otevřete **Nastavení → Zařízení a služby → Přidat integraci → Ventbox Modbus**. Zadejte IP adresu, port (výchozí **502**) a **Modbus Slave ID** (výchozí **3**). U motorů s konstantním průtokem zapněte volbu **Motory s konstantním průtokem (výkon v m³/h)**. U motorů řízených napětím 0–10 V ji ponechte vypnutou, aby se výkon zobrazoval v procentech.
-3. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
-4. Pro změnu připojení, typu motorů nebo intervalu čtení otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
+3. Pokud chcete jednotku pouze sledovat, nechte volbu **Odesílat signál MasterRTU pro externí řízení** vypnutou. Pro řízení výkonu z HA ji zapněte. V režimu **Auto** může jednotka okamžitě použít [uložený požadavek na výkon](#externí-řízení-výkonu).
+4. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
+5. Pro změnu nastavení včetně odesílání signálu MasterRTU otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
 
 ### Interval čtení průtoku
 
@@ -157,7 +158,11 @@ Pokud chcete z HA využít celý rozsah, nastavte v jednotce [časový program �
 
 ### Externí řízení výkonu
 
-Po načtení integrace HA automaticky zapisuje signál `MasterRTU` a před dalším pokusem čeká 5 sekund. Pomalé požadavky na Modbus mohou další zápis zpozdit i nad 9 sekund, které jako maximum uvádí [přehled registrů](docs/MODBUS_V3_2025.md#coils). Automatické ovládání platí i pro stávající instalace po aktualizaci. V režimu **Auto** může jednotka hned použít požadavek na výkon, který už má uložený.
+Volba **Odesílat signál MasterRTU pro externí řízení** je u nově přidaných jednotek ve výchozím stavu **vypnutá**. U jednotek přidaných před verzí 1.3.0 zůstane po aktualizaci **zapnutá**, aby dosavadní řízení pokračovalo. Změnit ji můžete pro každou jednotku zvlášť přes **Znovu nakonfigurovat**.
+
+Po zapnutí HA pravidelně zapisuje jedničku do cívky 31 a tím jednotce oznamuje, že je externí řízení aktivní. V režimu **Auto** může jednotka okamžitě použít požadavek na výkon uložený v registru HR106, i když jste v HA ještě žádný výkon nezadali. HA před dalším pokusem čeká 5 sekund. Pomalé požadavky na Modbus mohou další zápis zpozdit i nad 9 sekund, které jako maximum uvádí [přehled registrů](docs/MODBUS_V3_2025.md#coils).
+
+Vypnutím volby HA přestane odesílat signál a ponechá uložený požadavek beze změny. Měření pokračuje. Ovládací prvky a automatizace mohou dál odesílat příkazy, ale bez signálu MasterRTU nemusí jednotka přijmout zápisy do registrů, například změnu požadovaného výkonu.
 
 Výkon zadávejte v procentech přes entitu **Požadovaný výkon větrání**. Skutečný výkon sledujte na snímači **Výkon větrání**.
 

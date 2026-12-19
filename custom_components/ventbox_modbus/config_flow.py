@@ -22,7 +22,7 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def _connection(self, step, data):
         entry = self._get_reconfigure_entry() if step == "reconfigure" else None
-        defaults = entry.data if entry else {}
+        defaults = data or (entry.data if entry else {})
         errors = {}
         if data is not None:
             try:
@@ -84,6 +84,9 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
+                vol.Required(
+                    "master_rtu", default=defaults.get("master_rtu", entry is not None)
+                ): bool,
             }
         )
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)

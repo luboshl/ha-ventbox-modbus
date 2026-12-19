@@ -130,9 +130,11 @@ async def async_setup_entry(hass, entry):
     await coordinator.airflow.async_refresh()
     entry.runtime_data = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    entry.async_create_background_task(
-        hass, coordinator.async_maintain_master_rtu(), f"{DOMAIN} MasterRTU"
-    )
+    # Entries created before this option always sent MasterRTU.
+    if entry.data.get("master_rtu", True):
+        entry.async_create_background_task(
+            hass, coordinator.async_maintain_master_rtu(), f"{DOMAIN} MasterRTU"
+        )
     return True
 
 

@@ -3,6 +3,7 @@
     "step": {
       "user": {
         "data": {
+          "master_rtu": "Odesílat signál MasterRTU pro externí řízení",
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
@@ -11,6 +12,7 @@
           "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
         },
         "data_description": {
+          "master_rtu": "Pokud chcete jednotku pouze sledovat, nechte volbu vypnutou. Po zapnutí bude Home Assistant pravidelně odesílat signál MasterRTU. V režimu Auto může jednotka okamžitě použít uložený požadavek na výkon větrání.",
           "airflow_interval": "Každých 1–60 sekund se načte výkon větrání, výkon a otáčky obou ventilátorů. Výchozí interval je 5 sekund.",
           "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
           "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
@@ -19,6 +21,7 @@
       },
       "reconfigure": {
         "data": {
+          "master_rtu": "Odesílat signál MasterRTU pro externí řízení",
           "host": "IP adresa",
           "port": "Port",
           "unit_id": "Modbus Slave ID",
@@ -27,6 +30,7 @@
           "read_web": "Načítat doplňující údaje z webového rozhraní jednotky"
         },
         "data_description": {
+          "master_rtu": "Pokud chcete jednotku pouze sledovat, nechte volbu vypnutou. Po zapnutí bude Home Assistant pravidelně odesílat signál MasterRTU. V režimu Auto může jednotka okamžitě použít uložený požadavek na výkon větrání.",
           "airflow_interval": "Každých 1–60 sekund se načte výkon větrání, výkon a otáčky obou ventilátorů. Výchozí interval je 5 sekund.",
           "read_web": "Home Assistant tak získá například verzi firmwaru a stav filtrů. Komunikace přes Modbus funguje i při vypnuté volbě.",
           "airflow": "Zapněte, pokud má jednotka motory s konstantním průtokem. Výkon větrání se pak zobrazuje v m³/h a u obou motorů uvidíte také vlhkost, teplotu a hmotnostní průtok. Pro motory řízené napětím 0–10 V nechte volbu vypnutou. Výkon se zobrazí v procentech."
