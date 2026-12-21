@@ -50,7 +50,7 @@ Requires **Home Assistant 2026.11 or newer**.
 2. In Home Assistant, go to **Settings → Devices & services → Add integration → Ventbox Modbus**. Enter the IP address, port (default **502**) and **Modbus unit ID** (default **3**). Enable **Constant-flow motors (output in m³/h)** if your unit has constant-flow motors. For 0–10 V motors, leave it off to display output as a percentage.
 3. If you only want to monitor the unit, leave **Allow unit control** off. Enabling it allows Home Assistant controls and automations to write to the unit and starts sending the MasterRTU signal regularly. In **Auto** mode, the unit may immediately apply the [stored ventilation request](#external-ventilation-control).
 4. Home Assistant verifies the connection by reading the serial number and creates a **Ventbox** device. Repeat these steps to add another unit.
-5. To change settings, including whether to allow unit control, open the integration entry's menu and select **Reconfigure**. Home Assistant reads the serial number again. The same unit keeps its identity and entities.
+5. To change settings, open the integration entry's menu and select **Reconfigure**. You can turn control off while the unit is offline if you keep the same IP address, port and **Modbus unit ID**. Control stays off when the unit reconnects. For all other changes, Home Assistant verifies the serial number before saving. The same unit keeps its identity and entities.
 
 ### Airflow polling interval
 
@@ -79,7 +79,7 @@ The card border and background follow the Home Assistant theme.
 
 **Allow unit control** is **off** by default for newly added units. For units added before version 1.3.0, it stays **on** after the update to preserve existing control. Use **Reconfigure** to change the setting for each unit separately.
 
-When control is off, Home Assistant only reads data. Sensors, diagnostics, **Target ventilation level** and the external input values remain available. The numeric controls still show the current values, but attempts to change them from the interface or an automation return an error explaining how to enable control. The **M1 overpressure** switch and the **Synchronize unit clock** and **Restart unit** buttons are unavailable.
+When control is off, Home Assistant only reads data. Sensors, diagnostics, **Target ventilation level** and the external input values remain available. Neither the interface nor automations can change numeric values. For values within the allowed range, the integration explains how to enable control. Home Assistant rejects out-of-range values first. The **M1 overpressure** switch and the **Synchronize unit clock** and **Restart unit** buttons are unavailable.
 
 - **Read additional data from the unit’s web interface** is enabled by default, including for existing installations. Use **Reconfigure** to change it. The integration normally updates web data every 30 seconds over local HTTP on port 80. At startup it also reads the firmware version from the web interface and shows it in the device information. Turning off this option stops all web requests. Missing web measurements appear as unavailable.
 - Each web response is limited to 64 KiB. If a page exceeds this limit, its readings are unavailable for that refresh. Modbus polling intervals remain unchanged.

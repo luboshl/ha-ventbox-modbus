@@ -50,7 +50,7 @@ Vyžaduje **Home Assistant 2026.11 nebo novější**.
 2. V HA otevřete **Nastavení → Zařízení a služby → Přidat integraci → Ventbox Modbus**. Zadejte IP adresu, port (výchozí **502**) a **Modbus Slave ID** (výchozí **3**). U motorů s konstantním průtokem zapněte volbu **Motory s konstantním průtokem (výkon v m³/h)**. U motorů řízených napětím 0–10 V ji ponechte vypnutou, aby se výkon zobrazoval v procentech.
 3. Pokud chcete jednotku pouze sledovat, nechte volbu **Povolit ovládání jednotky** vypnutou. Zapnutím povolíte zápisy z HA včetně automatizací a spustíte pravidelné odesílání signálu MasterRTU. V režimu **Auto** může jednotka okamžitě použít [uložený požadavek na výkon](#externí-řízení-výkonu).
 4. HA ověří spojení načtením výrobního čísla a vytvoří zařízení **Ventbox**. Další jednotku přidáte stejným postupem.
-5. Pro změnu nastavení včetně povolení ovládání otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. HA znovu přečte výrobní číslo. Stejná jednotka si zachová identitu i entity.
+5. Pro změnu nastavení otevřete nabídku položky integrace a zvolte **Znovu nakonfigurovat**. Ovládání můžete vypnout i při výpadku spojení, pokud ponecháte stejnou IP adresu, port a **Modbus Slave ID**. Po obnovení spojení zůstane ovládání vypnuté. Při ostatních změnách HA před uložením znovu ověří výrobní číslo. Stejná jednotka si zachová identitu i entity.
 
 ### Interval čtení průtoku
 
@@ -77,7 +77,7 @@ Pokud chcete z HA využít celý rozsah, nastavte v jednotce [časový program �
 
 Volba **Povolit ovládání jednotky** je u nově přidaných jednotek ve výchozím stavu **vypnutá**. U jednotek přidaných před verzí 1.3.0 zůstane po aktualizaci **zapnutá**, aby dosavadní řízení pokračovalo. Změnit ji můžete pro každou jednotku zvlášť přes **Znovu nakonfigurovat**.
 
-Při vypnutém ovládání HA pouze čte údaje. Senzory, diagnostika, **Požadovaný výkon větrání** a hodnoty externích vstupů zůstávají dostupné. Číselné hodnoty se dál zobrazují v ovládacích prvcích, ale pokus o jejich změnu z rozhraní nebo automatizace skončí chybou s návodem, jak ovládání povolit. Přepínač **Přetlak M1** a tlačítka **Synchronizovat čas jednotky** a **Restartovat jednotku** jsou nedostupné.
+Při vypnutém ovládání HA pouze čte údaje. Senzory, diagnostika, **Požadovaný výkon větrání** a hodnoty externích vstupů zůstávají dostupné. Číselné hodnoty nelze měnit ani automatizací. U hodnot v povoleném rozsahu integrace zobrazí návod, jak ovládání zapnout. Hodnoty mimo rozsah odmítne přímo HA. Přepínač **Přetlak M1** a tlačítka **Synchronizovat čas jednotky** a **Restartovat jednotku** jsou nedostupné.
 
 - Volba **Načítat doplňující údaje z webového rozhraní jednotky** je ve výchozím stavu zapnutá i pro stávající instalace. Změníte ji přes **Znovu nakonfigurovat**. Webové údaje integrace obnovuje běžně každých 30 s přes místní HTTP na portu 80. Při spuštění načte z webu také verzi firmwaru a zobrazí ji v informacích o zařízení. Vypnutím volby se zastaví všechny webové dotazy. Chybějící webová měření se zobrazí jako nedostupná.
 - Každá webová odpověď má limit 64 KiB. Pokud jej stránka překročí, její údaje budou do příštího načtení nedostupné. Intervaly čtení přes Modbus se tím nemění.

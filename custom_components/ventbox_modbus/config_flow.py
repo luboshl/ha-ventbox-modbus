@@ -26,6 +26,11 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(self, user_input=None):
         return await self._connection("reconfigure", user_input)
 
+    async def _update_entry(self, entry, data):
+        # Finish any active pulse on the original connection before changing modes.
+        async with connection_lock(self.hass, entry.data):
+            return self.async_update_reload_and_abort(entry, data=data)
+
     async def _connection(self, step, data):
         entry = self._get_reconfigure_entry() if step == "reconfigure" else None
         defaults = data or (entry.data if entry else {})
@@ -46,6 +51,16 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     "unit_id": int(data["unit_id"]),
                     "airflow_interval": int(data["airflow_interval"]),
                 }
+                # Revoking control on the same connection must also work offline.
+                if (
+                    control_enabled(entry)
+                    and not data["control_enabled"]
+                    and all(
+                        data[key] == entry.data[key]
+                        for key in ("host", "port", "unit_id")
+                    )
+                ):
+                    return await self._update_entry(entry, data)
                 device = client_for(self.hass, data)
                 try:
                     async with device.lock:
@@ -56,10 +71,7 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     await self.async_set_unique_id(serial)
                     if entry:
                         self._abort_if_unique_id_mismatch(reason="wrong_device")
-                        # Let an active command release its pulse before switching modes,
-                        # even when the new endpoint uses a different lock.
-                        async with connection_lock(self.hass, entry.data):
-                            return self.async_update_reload_and_abort(entry, data=data)
+                        return await self._update_entry(entry, data)
                     self._abort_if_unique_id_configured()
                     return self.async_create_entry(title=f"Ventbox {serial}", data=data)
                 finally:

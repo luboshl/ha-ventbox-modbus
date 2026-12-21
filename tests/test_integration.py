@@ -497,6 +497,60 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(interval * 3)
             self.assertEqual(self.sim.writes, writes)
 
+    async def test_disable_control_offline(self):
+        interval = 0.05
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            self.data["control_enabled"] = True
+            await self.setup_unit()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.sim.online = False
+            await self.entry.runtime_data.async_refresh()
+            self.assertEqual(self.state("sensor", "power"), "unavailable")
+            writes = list(self.sim.writes)
+            disabled = {**self.data, "control_enabled": False}
+            result = await self.flow("reconfigure", disabled, self.entry)
+            self.assertEqual(result["reason"], "reconfigure_successful")
+            await self.hass.async_block_till_done()
+            self.assertIs(self.entry.data["control_enabled"], False)
+
+            # Re-enabling and unrelated edits still require a verified connection.
+            for data in (self.data, {**disabled, "airflow": False}):
+                result = await self.flow("reconfigure", data, self.entry)
+                self.assertEqual(result["errors"]["base"], "cannot_connect")
+                self.assertIs(self.entry.data["control_enabled"], False)
+
+            self.sim.online = True
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+            self.assertEqual(self.state("sensor", "power"), "9")
+            with self.assertRaises(HomeAssistantError):
+                await self.service("number", "set_value", "demand", value=35)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+
+    async def test_disable_control_offline_legacy_and_connection_changes(self):
+        await self.setup_unit()
+        legacy = dict(self.entry.data)
+        del legacy["control_enabled"]
+        self.hass.config_entries.async_update_entry(self.entry, data=legacy)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+        self.sim.online = False
+        disabled = {**self.data, "control_enabled": False}
+        for change in ({"host": "127.0.0.2"}, {"port": 1}, {"unit_id": 4}):
+            with self.subTest(change=change):
+                result = await self.flow(
+                    "reconfigure", {**disabled, **change}, self.entry
+                )
+                self.assertEqual(result["errors"]["base"], "cannot_connect")
+                self.assertEqual(self.entry.data, legacy)
+
+        with patch("custom_components.ventbox_modbus.config_flow.client_for") as client:
+            result = await self.flow("reconfigure", disabled, self.entry)
+            client.assert_not_called()
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        self.assertIs(self.entry.data["control_enabled"], False)
+        await self.hass.async_block_till_done()
+
     async def test_master_rtu_stops_before_unload_finishes(self):
         self.data["control_enabled"] = True
         with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", 0.05):
@@ -512,7 +566,7 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
 
             @asynccontextmanager
             async def pending_attempt(expected):
-                # Pause before taking the shared lock so reconfigure can identify the unit.
+                # Pause before taking the shared lock so reconfigure can save the change.
                 started.set()
                 await asyncio.wait_for(resume.wait(), 2)
                 async with identified(expected):
