@@ -7,7 +7,13 @@ from homeassistant import config_entries
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 
-from . import DEFAULT_AIRFLOW_INTERVAL, DOMAIN, client_for
+from . import (
+    DEFAULT_AIRFLOW_INTERVAL,
+    DOMAIN,
+    client_for,
+    connection_lock,
+    control_enabled,
+)
 from .protocol import ProtocolError
 
 
@@ -20,9 +26,14 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reconfigure(self, user_input=None):
         return await self._connection("reconfigure", user_input)
 
+    async def _update_entry(self, entry, data):
+        # Finish any active pulse on the original connection before changing modes.
+        async with connection_lock(self.hass, entry.data):
+            return self.async_update_reload_and_abort(entry, data=data)
+
     async def _connection(self, step, data):
         entry = self._get_reconfigure_entry() if step == "reconfigure" else None
-        defaults = entry.data if entry else {}
+        defaults = data or (entry.data if entry else {})
         errors = {}
         if data is not None:
             try:
@@ -40,6 +51,16 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     "unit_id": int(data["unit_id"]),
                     "airflow_interval": int(data["airflow_interval"]),
                 }
+                # Revoking control on the same connection must also work offline.
+                if (
+                    control_enabled(entry)
+                    and not data["control_enabled"]
+                    and all(
+                        data[key] == entry.data[key]
+                        for key in ("host", "port", "unit_id")
+                    )
+                ):
+                    return await self._update_entry(entry, data)
                 device = client_for(self.hass, data)
                 try:
                     async with device.lock:
@@ -50,7 +71,7 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     await self.async_set_unique_id(serial)
                     if entry:
                         self._abort_if_unique_id_mismatch(reason="wrong_device")
-                        return self.async_update_reload_and_abort(entry, data=data)
+                        return await self._update_entry(entry, data)
                     self._abort_if_unique_id_configured()
                     return self.async_create_entry(title=f"Ventbox {serial}", data=data)
                 finally:
@@ -84,6 +105,10 @@ class VentboxFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         mode=selector.NumberSelectorMode.BOX,
                     )
                 ),
+                vol.Required(
+                    "control_enabled",
+                    default=defaults.get("control_enabled", control_enabled(entry)),
+                ): bool,
             }
         )
         return self.async_show_form(step_id=step, data_schema=schema, errors=errors)

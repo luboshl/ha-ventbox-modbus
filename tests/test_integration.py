@@ -6,7 +6,7 @@ import shutil
 import struct
 import tempfile
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, asynccontextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -152,6 +152,8 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("room_probes", {field["name"] for field in fields})
         self.assertNotIn("radon_probes", {field["name"] for field in fields})
         self.assertNotIn("external_control", {field["name"] for field in fields})
+        control = next(field for field in fields if field["name"] == "control_enabled")
+        self.assertIs(control["default"], False)
         unit_id = next(field for field in fields if field["name"] == "unit_id")
         self.assertEqual(unit_id["selector"]["number"]["mode"], "box")
         interval = next(
@@ -200,7 +202,7 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.command_writes(), [])
 
     async def test_airflow_polling(self):
-        self.data.update(airflow_interval=1, airflow=False)
+        self.data.update(airflow_interval=1, airflow=False, control_enabled=True)
         await self.setup_unit()
         await asyncio.wait_for(self.sim.master_signal.wait(), 2)
         coordinator = self.entry.runtime_data
@@ -228,6 +230,7 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.sim.reads, [])
 
     async def test_airflow_interval_reconfigure_and_legacy_entry(self):
+        self.data["control_enabled"] = True
         await self.setup_unit()
         self.assertEqual(self.entry.data["airflow_interval"], 5)
         original_id = self.entity_id(("sensor", "output"))
@@ -313,7 +316,99 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             for address in addresses:
                 self.assertNotIn((table, address), self.entry.runtime_data.data)
 
+    async def test_read_only(self):
+        self.sim.holding.update({106: 42, 107: 600, 108: 50, 109: 2, 110: 100})
+        await self.setup_unit()
+        self.assertEqual(self.state("sensor", "te1"), "-2.3")
+        self.assertEqual(self.state("binary_sensor", "master"), "off")
+        numbers = ("demand", "co2_input", "rh_input", "tvoc_input", "radon_input")
+        for key, value in zip(numbers, self.sim.holding.values(), strict=True):
+            self.assertEqual(self.state("number", key), str(value))
+            with self.assertRaises(HomeAssistantError) as error:
+                await self.service("number", "set_value", key, value=value + 1)
+            self.assertEqual(error.exception.translation_domain, DOMAIN)
+            self.assertEqual(error.exception.translation_key, "control_disabled")
+
+        with self.assertRaises(HomeAssistantError) as error:
+            await self.service("number", "set_value", "demand", value=19.5)
+        self.assertEqual(error.exception.translation_key, "control_disabled")
+
+        for platform, action, key in (
+            ("switch", "turn_on", "overpressure"),
+            ("button", "press", "sync_clock"),
+            ("button", "press", "restart"),
+        ):
+            self.assertEqual(self.state(platform, key), "unavailable")
+            # HA may skip unavailable entities or reject the service call.
+            try:
+                await self.service(platform, action, key)
+            except HomeAssistantError:
+                pass
+        self.assertEqual(self.sim.writes, [])
+
+    async def test_pending_command_becomes_read_only(self):
+        self.data["control_enabled"] = True
+        await self.setup_unit()
+        await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+        device = self.entry.runtime_data.device
+        original = device.set_ventilation_demand
+
+        async def disable_before_write(value):
+            self.hass.config_entries.async_update_entry(
+                self.entry, data={**self.entry.data, "control_enabled": False}
+            )
+            await original(value)
+
+        with (
+            patch.object(device, "set_ventilation_demand", disable_before_write),
+            self.assertRaises(HomeAssistantError) as error,
+        ):
+            await self.service("number", "set_value", "demand", value=35)
+        self.assertEqual(error.exception.translation_key, "control_disabled")
+        self.assertEqual(self.command_writes(), [])
+
+    async def test_control_waits_for_current_connection(self):
+        await self.setup_unit()
+        other = Simulator()
+        other_port = await other.start()
+        self.addCleanup(other.server.close)
+        entries = self.hass.config_entries
+        unload = entries.async_unload_platforms
+        started = asyncio.Event()
+        resume = asyncio.Event()
+
+        async def delayed_unload(manager, entry, platforms):
+            started.set()
+            await asyncio.wait_for(resume.wait(), 3)
+            return await unload(entry, platforms)
+
+        # Enable control on the current endpoint, then move the same serial.
+        for port in (self.data["port"], other_port):
+            started.clear()
+            resume.clear()
+            with patch.object(type(entries), "async_unload_platforms", delayed_unload):
+                result = await self.flow(
+                    "reconfigure",
+                    {**self.data, "port": port, "control_enabled": True},
+                    self.entry,
+                )
+                self.assertEqual(result["reason"], "reconfigure_successful")
+                await asyncio.wait_for(started.wait(), 2)
+                try:
+                    with self.assertRaises(HomeAssistantError):
+                        await self.service("number", "set_value", "demand", value=29)
+                finally:
+                    resume.set()
+                    await self.hass.async_block_till_done()
+            self.assertEqual(self.command_writes(), [])
+            self.assertNotIn((6, 106), other.writes)
+
+        await self.service("number", "set_value", "demand", value=30)
+        self.assertEqual(other.holding[106], 30)
+        self.assertEqual(self.command_writes(), [])
+
     async def test_commands(self):
+        self.data["control_enabled"] = True
         await self.setup_unit()
         for value in (10.5, 101):
             with self.assertRaises((HomeAssistantError, ValueError)):
@@ -346,15 +441,13 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
     async def test_master_rtu_lifecycle(self):
         interval = 0.05
         with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            self.data["control_enabled"] = True
             await self.setup_unit()
             await asyncio.wait_for(self.sim.master_signal.wait(), 2)
             self.sim.master_signal.clear()
             await asyncio.wait_for(self.sim.master_signal.wait(), 2)
             self.assertTrue(self.sim.coils[31])
 
-            self.hass.config_entries.async_update_entry(
-                self.entry, data={**self.entry.data, "external_control": False}
-            )
             self.assertTrue(
                 await self.hass.config_entries.async_reload(self.entry.entry_id)
             )
@@ -369,7 +462,154 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
             await asyncio.sleep(interval * 3)
             self.assertEqual(self.sim.writes, writes)
 
+    async def test_master_rtu_reconfigure(self):
+        interval = 0.05
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            await self.setup_unit()
+            self.assertIs(self.entry.data["control_enabled"], False)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, [])
+
+            for enabled in (True, False):
+                result = await self.flow(
+                    "reconfigure", {**self.data, "control_enabled": enabled}, self.entry
+                )
+                self.assertEqual(result["reason"], "reconfigure_successful")
+                await self.hass.async_block_till_done()
+                self.assertIs(self.entry.data["control_enabled"], enabled)
+                self.assertEqual(
+                    self.state("switch", "overpressure"),
+                    "off" if enabled else "unavailable",
+                )
+                if enabled:
+                    await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+                    await self.service("number", "set_value", "demand", value=35)
+
+            writes = list(self.sim.writes)
+            self.assertEqual(self.state("number", "demand"), "35")
+            with self.assertRaises(HomeAssistantError):
+                await self.service("number", "set_value", "demand", value=36)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+            await self.flow("reconfigure", {**self.data, "airflow": False}, self.entry)
+            await self.hass.async_block_till_done()
+            self.assertIs(self.entry.data["control_enabled"], False)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+
+    async def test_disable_control_offline(self):
+        interval = 0.05
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", interval):
+            self.data["control_enabled"] = True
+            await self.setup_unit()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            self.sim.online = False
+            await self.entry.runtime_data.async_refresh()
+            self.assertEqual(self.state("sensor", "power"), "unavailable")
+            writes = list(self.sim.writes)
+            disabled = {**self.data, "control_enabled": False}
+            result = await self.flow("reconfigure", disabled, self.entry)
+            self.assertEqual(result["reason"], "reconfigure_successful")
+            await self.hass.async_block_till_done()
+            self.assertIs(self.entry.data["control_enabled"], False)
+
+            # Re-enabling and unrelated edits still require a verified connection.
+            for data in (self.data, {**disabled, "airflow": False}):
+                result = await self.flow("reconfigure", data, self.entry)
+                self.assertEqual(result["errors"]["base"], "cannot_connect")
+                self.assertIs(self.entry.data["control_enabled"], False)
+
+            self.sim.online = True
+            await self.hass.config_entries.async_reload(self.entry.entry_id)
+            self.assertEqual(self.state("sensor", "power"), "9")
+            with self.assertRaises(HomeAssistantError):
+                await self.service("number", "set_value", "demand", value=35)
+            await asyncio.sleep(interval * 3)
+            self.assertEqual(self.sim.writes, writes)
+
+    async def test_disable_control_offline_legacy_and_connection_changes(self):
+        await self.setup_unit()
+        legacy = dict(self.entry.data)
+        del legacy["control_enabled"]
+        self.hass.config_entries.async_update_entry(self.entry, data=legacy)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+        self.sim.online = False
+        disabled = {**self.data, "control_enabled": False}
+        for change in ({"host": "127.0.0.2"}, {"port": 1}, {"unit_id": 4}):
+            with self.subTest(change=change):
+                result = await self.flow(
+                    "reconfigure", {**disabled, **change}, self.entry
+                )
+                self.assertEqual(result["errors"]["base"], "cannot_connect")
+                self.assertEqual(self.entry.data, legacy)
+
+        with patch("custom_components.ventbox_modbus.config_flow.client_for") as client:
+            result = await self.flow("reconfigure", disabled, self.entry)
+            client.assert_not_called()
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        self.assertIs(self.entry.data["control_enabled"], False)
+        await self.hass.async_block_till_done()
+
+    async def test_master_rtu_stops_before_unload_finishes(self):
+        self.data["control_enabled"] = True
+        with patch("custom_components.ventbox_modbus.MASTER_RTU_INTERVAL", 0.05):
+            await self.setup_unit()
+            await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+            device = self.entry.runtime_data.device
+            identified = device.identified
+            entries = self.hass.config_entries
+            unload = entries.async_unload_platforms
+            started = asyncio.Event()
+            resume = asyncio.Event()
+            finished = asyncio.Event()
+
+            @asynccontextmanager
+            async def pending_attempt(expected):
+                # Pause before taking the shared lock so reconfigure can save the change.
+                started.set()
+                await asyncio.wait_for(resume.wait(), 2)
+                async with identified(expected):
+                    yield
+                finished.set()
+
+            async def delayed_unload(manager, entry, platforms):
+                resume.set()
+                await asyncio.wait_for(finished.wait(), 2)
+                return await unload(entry, platforms)
+
+            with (
+                patch.object(device, "identified", pending_attempt),
+                patch.object(type(entries), "async_unload_platforms", delayed_unload),
+            ):
+                await asyncio.wait_for(started.wait(), 2)
+                writes = list(self.sim.writes)
+                result = await self.flow(
+                    "reconfigure", {**self.data, "control_enabled": False}, self.entry
+                )
+                self.assertEqual(result["reason"], "reconfigure_successful")
+                await self.hass.async_block_till_done()
+                self.assertTrue(finished.is_set())
+                self.assertEqual(self.sim.writes, writes)
+
+    async def test_master_rtu_legacy_entry(self):
+        await self.setup_unit()
+        legacy = dict(self.entry.data)
+        del legacy["control_enabled"]
+        legacy["external_control"] = False  # Ignored by previous releases.
+        self.hass.config_entries.async_update_entry(self.entry, data=legacy)
+        await self.hass.config_entries.async_reload(self.entry.entry_id)
+        await asyncio.wait_for(self.sim.master_signal.wait(), 2)
+
+        result = await self.flow(
+            "reconfigure", {**self.data, "airflow": False}, self.entry
+        )
+        self.assertEqual(result["reason"], "reconfigure_successful")
+        await self.hass.async_block_till_done()
+        self.assertIs(self.entry.data["control_enabled"], True)
+
     async def test_commands_require_the_identified_connection(self):
+        self.data["control_enabled"] = True
         await self.setup_unit()
         device = self.entry.runtime_data.device
         from custom_components.ventbox_modbus.protocol import ProtocolError
@@ -389,7 +629,37 @@ class IntegrationTest(unittest.IsolatedAsyncioTestCase):
         await self.service("number", "set_value", "demand", value=24)
         self.assertEqual(self.command_writes(), [(6, 106)])
 
+    async def test_read_only_waits_for_pulse_on_previous_endpoint(self):
+        self.data["control_enabled"] = True
+        await self.setup_unit()
+        device = self.entry.runtime_data.device
+        pulse_started = asyncio.Event()
+        coil = device.coil
+
+        async def record_coil(address, value):
+            await coil(address, value)
+            if address == 0 and value:
+                pulse_started.set()
+
+        other = Simulator()
+        port = await other.start()
+        self.addCleanup(other.server.close)
+        with patch.object(device, "coil", record_coil):
+            task = asyncio.create_task(self.service("button", "press", "sync_clock"))
+            await asyncio.wait_for(pulse_started.wait(), 2)
+            result = await self.flow(
+                "reconfigure",
+                {**self.data, "port": port, "control_enabled": False},
+                self.entry,
+            )
+            self.assertEqual(result["reason"], "reconfigure_successful")
+            self.assertFalse(self.sim.coils[0])
+            await task
+        await self.hass.async_block_till_done()
+        self.assertEqual(other.writes, [])
+
     async def test_cancel_during_clock_pulse(self):
+        self.data["control_enabled"] = True
         await self.setup_unit()
         device = self.entry.runtime_data.device
         acknowledged = asyncio.Event()

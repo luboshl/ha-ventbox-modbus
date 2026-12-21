@@ -37,6 +37,7 @@ class Setting(VentboxEntity, NumberEntity):
         return self.raw
 
     async def async_set_native_value(self, value):
+        self.coordinator.require_control()
         if (
             not float(value).is_integer()
             or not self.native_min_value <= value <= self.native_max_value
